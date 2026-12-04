@@ -1,0 +1,20 @@
+
+> rejsekompas@0.1.0 dev
+> next dev
+
+  ▲ Next.js 14.2.35
+  - Local:        http://localhost:3000
+  - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 1019ms
+ ○ Compiling / ...
+ ✓ Compiled / in 3.8s (513 modules)
+ GET / 200 in 3899ms
+ ✓ Compiled in 108ms (251 modules)
+ ✓ Compiled /api/search in 216ms (168 modules)
+ POST /api/search 400 in 287ms
+ POST /api/search 400 in 9ms
+ POST /api/search 400 in 7ms
+ POST /api/search 200 in 27369ms
+ ✓ Compiled in 6ms
