@@ -1,0 +1,34 @@
+# Rejsekompas: krav og udviklingsrækkefølge
+
+## Førstegangsbrugeren
+
+- **Kom hurtigt i gang:** Angiv afrejse, destination eller »alle destinationer«, datoer eller fleksibilitet, antal voksne/værelser og ét samlet budget. Brug forståelige lufthavns- og destinationsnavne. Booking.com samler datoer og gæster tidligt i søgningen; lastminute.com bruger en tilsvarende søgning for fly + hotel.[1][2]
+- **Se den reelle pris:** Vis basisprisen for hele gruppen, plus kendte tillæg. Markér ukendte tillæg og vis dem aldrig som 0 kr. Undlad rabatprocenter uden dokumenteret sammenligningsgrundlag; EU-Kommissionens kontrolarbejde fremhæver skjulte tillæg og misvisende prisfordele.[4]
+- **Se hvorfor noget anbefales:** Skeln mellem faste krav (budget, datoer m.m.) og ønsker (pool, strand, direkte fly). Vis bedømmelse, antal anmeldelser og en kort, konkret begrundelse. EU-Kommissionen refererer en undersøgelse, hvor 71 % tillagde anmeldelser betydning ved valg af feriebolig.[4]
+- **Sammenlign og håndtér afvigelser:** Vis flytider/datoer, antal nætter, beliggenhed, relevante betingelser og separate udbyderlinks. Når der ikke er match, foreslå en ændring. Når søgningen fejler, vis at der kan prøves igen.
+- **Ingen tvivl om datakvalitet:** Demopriser må ikke kunne bookes. Levende priser skal have kilde, valuta og tidspunkt og må først kaldes bekræftede, når de matcher tilbuddet hos udbyderen. To separate køb præsenteres ikke som én pakkerejse.
+- **Brug på mobil og med tastatur:** Formularen skal kunne udfyldes med tydelige labels, og resultater, fejl og valg skal kunne aflæses uden vandret scroll.
+
+## Udviklerens plan
+
+| Rækkefølge | Arbejde | Godkendelseskriterium |
+|---|---|---|
+| 1 · Implementeret | Skeln demo og bookbare kilder pr. rejseforslag. | Et forslag med demo-fly eller -hotel mærkes og viser ingen bookinghandling. Ingen knap uden funktion. |
+| 2 · Implementeret | Gør søgeflowets tilstande tydelige. | Startsiden viser ingen resultatfejl. Søgning, ingen match og teknisk fejl har særskilte beskeder. Gentagen afsendelse bremses under søgning. |
+| 3 · Implementeret | Afvis manglende eller ugyldige basispriser, før en kilde vælges. | Flyplaner uden pris eller ugyldige hotelpriser vises ikke som billige tilbud. En tom kilde blokerer ikke næste kilde. |
+| 4 · Næste | Find en tilladt priskilde eller aftal, at første produkt er demo + tydeligt markerede udbydersøgninger. | Én fuld søgning for samme datoer, voksne og værelser, med dokumenteret valuta, periodepris og link der åbner den rigtige rejse. Ingen betalte API-kald. |
+| 5 · Kø | Skærp destinationer, prisoversigt, ønskefiltre og tilgængelighed. | Bruger kan ændre budget/datoer uden at starte forfra, se tillæg og sammenligne match, bedømmelse og pris. |
+| 6 · Kø | Tre layoutprototyper på samme verificerede funktioner. | A: kompakt sammenligningsliste. B: visuelt inspirationsgalleri. C: budgetoversigt med prioriterede kompromiser. Samme testopgaver på desktop og mobil for hver. |
+
+Efter hver stor ændring: automatiseret regressionstest og en lokal browsersøgning, inklusive mindst én fejl- eller tom tilstand. Gem resultatet i `TESTING.md`.
+
+### Begrænsning for Makcorps
+
+Det relevante flow er destinationsopslag `/mapping` → destinationspriser `/city`; `/hotel` slår ét specifikt hotel op.[3] Projektets tidligere live-test registrerede `Limit reached` på `/city`. Der er ikke bestilt et abonnement eller verificeret nye livepriser i denne runde. At en adapter indlæses, eller at demoen returnerer forslag, beviser ikke, at priserne er live.
+
+## Sources
+
+[1] https://www.booking.com — Booking.com
+[2] https://www.lastminute.com/holidays — lastminute.com: Package holidays
+[3] https://www.makcorps.com/documentation — Makcorps Documentation
+[4] https://commission.europa.eu/topics/consumers/consumer-rights-and-complaints/enforcement-consumer-protection/sweeps_en — European Commission: Sweeps

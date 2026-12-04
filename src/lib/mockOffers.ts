@@ -1,0 +1,346 @@
+import { Destination, FlightOffer, HotelOffer, TravelSearchInput } from "@/lib/types";
+
+const D: Destination[] = [
+  {
+    id: "gran_canaria",
+    nameDa: "Gran Canaria",
+    nameEn: "Gran Canaria",
+    countryDa: "Spanien",
+    countryEn: "Spain",
+    tags: ["beach", "family"],
+  },
+  {
+    id: "tenerife",
+    nameDa: "Tenerife",
+    nameEn: "Tenerife",
+    countryDa: "Spanien",
+    countryEn: "Spain",
+    tags: ["beach", "romance"],
+  },
+  {
+    id: "lisbon",
+    nameDa: "Lissabon",
+    nameEn: "Lisbon",
+    countryDa: "Portugal",
+    countryEn: "Portugal",
+    tags: ["city", "family"],
+  },
+  {
+    id: "majorca",
+    nameDa: "Mallorca",
+    nameEn: "Mallorca",
+    countryDa: "Spanien",
+    countryEn: "Spain",
+    tags: ["beach", "all_inclusive", "romance"],
+  },
+];
+
+export type DestinationCodeMap = Record<
+  string,
+  { flight?: string; hotel?: string }
+>;
+
+export const EXTERNAL_DESTINATION_CODES: DestinationCodeMap = {
+  gran_canaria: { flight: "LPA", hotel: "GC" },
+  tenerife: { flight: "TCI", hotel: "TF" },
+  lisbon: { flight: "LIS", hotel: "LIS" },
+  majorca: { flight: "PMI", hotel: "PMI" },
+};
+
+export function listDestinations(): Destination[] {
+  return D;
+}
+
+// We use a fixed date grid for the MVP.
+// Input dates must match exactly these strings to be considered.
+export type MockGrid = {
+  fixedDepart: string;
+  fixedReturn: string;
+};
+
+export const MOCK_GRID: MockGrid = {
+  fixedDepart: "2027-02-10",
+  fixedReturn: "2027-02-17",
+};
+
+// ---------------------------------------------------------------------------
+// Base data (date-independent)
+// ---------------------------------------------------------------------------
+
+export type FlightBase = {
+  destinationId: string;
+  airline: string;
+  direct: boolean;
+  priceBasisDKKPerAdult: number;
+  bookingUrl: string;
+  bagageDKK?: number | null;
+  transferDKK?: number | null;
+  taxesDKK?: number | null;
+  mealsDKK?: number | null;
+};
+
+export type HotelBase = {
+  destinationId: string;
+  name: string;
+  areaLabel: string;
+  pool: boolean;
+  beachDistanceKm?: number | null;
+  rating: number;
+  reviewCount: number;
+  priceBasisDKKPerRoom: number;
+  bookingUrl: string;
+  cityTaxDKKPerPerson?: number | null;
+};
+
+export const FLIGHT_BASES: FlightBase[] = [
+  {
+    destinationId: "gran_canaria",
+    airline: "SønderAir",
+    direct: true,
+    priceBasisDKKPerAdult: 2450,
+    bookingUrl: "https://example.com/fly/gran-canaria",
+    bagageDKK: 350,
+    transferDKK: 240,
+    taxesDKK: 420,
+    mealsDKK: null,
+  },
+  {
+    destinationId: "gran_canaria",
+    airline: "Nordic Wings",
+    direct: false,
+    priceBasisDKKPerAdult: 2100,
+    bookingUrl: "https://example.com/fly/gran-canaria-via",
+    bagageDKK: 300,
+    transferDKK: 200,
+    taxesDKK: 380,
+    mealsDKK: null,
+  },
+  {
+    destinationId: "gran_canaria",
+    airline: "SeaSky Premium",
+    direct: true,
+    priceBasisDKKPerAdult: 2800,
+    bookingUrl: "https://example.com/fly/gran-canaria-premium",
+    bagageDKK: 400,
+    transferDKK: 280,
+    taxesDKK: 480,
+    mealsDKK: 150,
+  },
+  {
+    destinationId: "tenerife",
+    airline: "Nordic Wings",
+    direct: false,
+    priceBasisDKKPerAdult: 2290,
+    bookingUrl: "https://example.com/fly/tenerife",
+    bagageDKK: 300,
+    transferDKK: 260,
+    taxesDKK: 410,
+    mealsDKK: null,
+  },
+  {
+    destinationId: "lisbon",
+    airline: "Skandi Travel",
+    direct: true,
+    priceBasisDKKPerAdult: 2790,
+    bookingUrl: "https://example.com/fly/lisbon",
+    bagageDKK: 360,
+    transferDKK: null,
+    taxesDKK: 480,
+    mealsDKK: null,
+  },
+  {
+    destinationId: "majorca",
+    airline: "SeaSky",
+    direct: true,
+    priceBasisDKKPerAdult: 2590,
+    bookingUrl: "https://example.com/fly/majorca",
+    bagageDKK: 340,
+    transferDKK: 220,
+    taxesDKK: 450,
+    mealsDKK: null,
+  },
+];
+
+export const HOTEL_BASES: HotelBase[] = [
+  {
+    destinationId: "gran_canaria",
+    name: "Sunset Bay Hotel",
+    areaLabel: "Strandpromenaden",
+    pool: true,
+    beachDistanceKm: 0.6,
+    rating: 8.3,
+    reviewCount: 312,
+    priceBasisDKKPerRoom: 2980,
+    bookingUrl: "https://example.com/hotel/sunset-bay",
+    cityTaxDKKPerPerson: 0,
+  },
+  {
+    destinationId: "gran_canaria",
+    name: "CityView Residence",
+    areaLabel: "Bykvarter",
+    pool: false,
+    beachDistanceKm: 2.6,
+    rating: 7.6,
+    reviewCount: 184,
+    priceBasisDKKPerRoom: 2710,
+    bookingUrl: "https://example.com/hotel/cityview",
+    cityTaxDKKPerPerson: 65,
+  },
+  {
+    destinationId: "gran_canaria",
+    name: "Ocean Palace",
+    areaLabel: "Strandkvarteret",
+    pool: true,
+    beachDistanceKm: 0.4,
+    rating: 8.9,
+    reviewCount: 520,
+    priceBasisDKKPerRoom: 3400,
+    bookingUrl: "https://example.com/hotel/ocean-palace",
+    cityTaxDKKPerPerson: 0,
+  },
+  {
+    destinationId: "gran_canaria",
+    name: "Comfort Stay",
+    areaLabel: "Middagsone",
+    pool: false,
+    beachDistanceKm: 1.8,
+    rating: 6.8,
+    reviewCount: 95,
+    priceBasisDKKPerRoom: 1850,
+    bookingUrl: "https://example.com/hotel/comfort-stay",
+    cityTaxDKKPerPerson: 45,
+  },
+  {
+    destinationId: "tenerife",
+    name: "Terra Sol Adults+",
+    areaLabel: "Ro & udsigt",
+    pool: true,
+    beachDistanceKm: 1.4,
+    rating: 8.6,
+    reviewCount: 421,
+    priceBasisDKKPerRoom: 3160,
+    bookingUrl: "https://example.com/hotel/terra-sol",
+    cityTaxDKKPerPerson: 72,
+  },
+  {
+    destinationId: "tenerife",
+    name: "LowCost Comfort",
+    areaLabel: "Nord",
+    pool: false,
+    beachDistanceKm: 3.1,
+    rating: 7.0,
+    reviewCount: 88,
+    priceBasisDKKPerRoom: 2450,
+    bookingUrl: "https://example.com/hotel/lowcost",
+    cityTaxDKKPerPerson: 55,
+  },
+  {
+    destinationId: "lisbon",
+    name: "Alfama Boutique",
+    areaLabel: "Alfama",
+    pool: false,
+    beachDistanceKm: 0.9,
+    rating: 8.1,
+    reviewCount: 251,
+    priceBasisDKKPerRoom: 3520,
+    bookingUrl: "https://example.com/hotel/alfama",
+    cityTaxDKKPerPerson: 95,
+  },
+  {
+    destinationId: "majorca",
+    name: "Coral Gardens",
+    areaLabel: "Calma Beach",
+    pool: true,
+    beachDistanceKm: 0.3,
+    rating: 8.8,
+    reviewCount: 598,
+    priceBasisDKKPerRoom: 3320,
+    bookingUrl: "https://example.com/hotel/coral-gardens",
+    cityTaxDKKPerPerson: 0,
+  },
+];
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/** Add/subtract calendar days to/from a YYYY-MM-DD string (UTC). */
+export function addDays(isoDate: string, days: number): string {
+  const d = new Date(isoDate + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().split("T")[0];
+}
+
+/**
+ * Generate flight + hotel offers for a specific date pair.
+ * `destinationIds` empty → all destinations.
+ */
+export function offersForDates(
+  departDate: string,
+  returnDate: string,
+  fromAirportCode: string,
+  destinationIds: string[] = []
+): { flights: FlightOffer[]; hotels: HotelOffer[] } {
+  const destFilter = (id: string) =>
+    destinationIds.length === 0 || destinationIds.includes(id);
+
+  const flights: FlightOffer[] = FLIGHT_BASES.filter((b) =>
+    destFilter(b.destinationId)
+  ).map((b, i) => ({
+    id: `f_${b.destinationId}_${i}_${departDate}`,
+    destinationId: b.destinationId,
+    airline: b.airline,
+    direct: b.direct,
+    departAirportCode: fromAirportCode,
+    arriveDate: departDate,
+    departDate: departDate,
+    returnDepartDate: returnDate,
+    returnArriveDate: returnDate,
+    priceBasisDKKPerAdult: b.priceBasisDKKPerAdult,
+    bookingUrl: b.bookingUrl,
+    bagageDKK: b.bagageDKK ?? null,
+    transferDKK: b.transferDKK ?? null,
+    taxesDKK: b.taxesDKK ?? null,
+    mealsDKK: b.mealsDKK ?? null,
+  }));
+
+  const hotels: HotelOffer[] = HOTEL_BASES.filter((b) =>
+    destFilter(b.destinationId)
+  ).map((b) => ({
+    id: `h_${b.destinationId}_${b.name.toLowerCase().replace(/\s+/g, "-")}_${departDate}`,
+    destinationId: b.destinationId,
+    name: b.name,
+    areaLabel: b.areaLabel,
+    pool: b.pool,
+    beachDistanceKm: b.beachDistanceKm ?? null,
+    rating: b.rating,
+    reviewCount: b.reviewCount,
+    checkInDate: departDate,
+    checkOutDate: returnDate,
+    priceBasisDKKPerRoom: b.priceBasisDKKPerRoom,
+    bookingUrl: b.bookingUrl,
+    cityTaxDKKPerPerson: b.cityTaxDKKPerPerson ?? null,
+  }));
+
+  return { flights, hotels };
+}
+
+// ---------------------------------------------------------------------------
+// Legacy wrappers (for existing tests)
+// ---------------------------------------------------------------------------
+
+export function mockFlightOffers(input: TravelSearchInput): FlightOffer[] {
+  return offersForDates(
+    input.departureDate,
+    input.returnDate,
+    input.fromAirportCode
+  ).flights;
+}
+
+export function mockHotelOffers(input: TravelSearchInput): HotelOffer[] {
+  return offersForDates(
+    input.departureDate,
+    input.returnDate,
+    input.fromAirportCode
+  ).hotels;
+}

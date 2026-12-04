@@ -1,5 +1,20 @@
 # Rejsekompas — testrapport
 
+## Opfølgning: demo, søgetilstande og prisvalidering
+
+Testet af Hermes i en lokal Chromium-browser mod en separat kopi uden API-nøgler eller scraping (`127.0.0.1:3011`). Der blev ikke foretaget nogen booking.
+
+| Ændring | Test og resultat |
+|---|---|
+| Demo og bookinghandlinger | Desktop: søgningen returnerede fem forslag; alle var markeret »Demoeksempel – ikke bookbart«, og ingen havde bookinglinks. Komponenttesten afprøvede separat linkvisning for ikke-demo. |
+| Søgningens tilstande | Mobilbredde 390 px: ingen fejl før søgning, fem forslag med standardvalg og en særskilt tom tilstand for »Ukendt sted«. Ved simuleret netværksfejl var søgeknappen deaktiveret under søgningen og slået til igen sammen med »Prøv igen«. Ingen vandret overflow på startsiden eller JavaScript-fejl i scenarierne. |
+| Prisvalidering | Isolerede adaptertests afviste 0 kr., negative værdier og NaN. Desktop: Gran Canaria gav fem demoforslag med positive priser inden for 15.000 kr., matchende hotel-/flydatoer og ingen bookinglinks. |
+| Projektchecks | 20 automatiserede tests, lint og TypeScript bestod. |
+
+**Åbent:** En lovlig, gratis kilde til livepriser og bookbare udbyderlinks, herunder bekræftelse af valuta, belægning og pris for hele opholdet. Se `PRODUKTPLAN.md`. Den oprindelige rapport nedenfor beskriver en ældre kodeversion; henvisninger til »Book nu« gælder ikke længere.
+
+---
+
 _Dato: 2026-12-04 · Kører på http://localhost:3001 (Next.js 14.2.35) · Formål: fuldføre testen af webappen (Makcorps-integration + scraping-alternativer + brugertest)._
 
 ## 1. Testscope & metode

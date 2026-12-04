@@ -65,6 +65,8 @@ export async function searchTrips(input: TravelSearchInput) {
   // Collect flights and hotels across all date pairs using adapter managers
   const allFlights: FlightOffer[] = [];
   const allHotels: HotelOffer[] = [];
+  const demoFlightIds = new Set<string>();
+  const demoHotelIds = new Set<string>();
   let flightSource = "mock";
   let hotelSource = "mock";
   let flightError: string | undefined;
@@ -78,6 +80,7 @@ export async function searchTrips(input: TravelSearchInput) {
       destinationId: flightDestCode,
     });
     allFlights.push(...flightResult.items);
+    if (flightResult.usedMock) for (const offer of flightResult.items) demoFlightIds.add(offer.id);
     if (flightResult.items.length > 0 && flightSource === "mock") {
       flightSource = flightResult.adapter;
       flightError = flightResult.error;
@@ -90,6 +93,7 @@ export async function searchTrips(input: TravelSearchInput) {
       checkOutDate: pair.return,
     });
     allHotels.push(...hotelResult.items);
+    if (hotelResult.usedMock) for (const offer of hotelResult.items) demoHotelIds.add(offer.id);
     if (hotelResult.items.length > 0 && hotelSource === "mock") {
       hotelSource = hotelResult.adapter;
       hotelError = hotelResult.error;
@@ -125,7 +129,10 @@ export async function searchTrips(input: TravelSearchInput) {
 
   return {
     status,
-    proposals: ranked.proposals,
+    proposals: ranked.proposals.map((proposal) => ({
+      ...proposal,
+      isDemo: demoFlightIds.has(proposal.flight.id) || demoHotelIds.has(proposal.hotel.id),
+    })),
     meta: ranked.meta,
     usedAdapters: {
       flights: flightSource,
