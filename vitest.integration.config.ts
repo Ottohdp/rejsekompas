@@ -1,9 +1,7 @@
 import { defineConfig } from "vitest/config";
 import path from "path";
 
-// Integration tests talk to real external services (the local Trip.com
-// scraper on :8000) and are therefore kept out of the default `npm test`
-// run. Execute them explicitly with `npm run test:integration`.
+// API integration tests run in Node without provider credentials or network calls.
 export default defineConfig({
   oxc: { jsx: { runtime: "automatic" } },
   resolve: {
@@ -16,9 +14,12 @@ export default defineConfig({
     globals: true,
     include: ["tests/integration/**/*.test.ts"],
     env: {
-      ENABLE_SCRAPING: "true",
+      AVIATIONSTACK_KEY: "",
+      FLIGHTAPI_KEY: "",
+      STAYAPI_KEY: "",
+      HOTELBEDS_KEY: "",
+      HOTELBEDS_SECRET: "",
+      MAKORPS_KEY: "",
     },
-    testTimeout: 120_000,
-    hookTimeout: 120_000,
   },
 });

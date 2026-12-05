@@ -1,7 +1,7 @@
 // Manager that tries hotel adapters in order:
 // 1. StayAPI (free, 50 requests)
 // 2. Hotelbeds (free eval, 50/day)
-// 3. Headless scraping (if ENABLE_SCRAPING=true)
+// 3. Makcorps (if configured)
 // 4. Mock data (always available fallback)
 //
 import { HotelAdapter, SearchResult, HotelOffer } from "@/lib/adapters/base";
@@ -15,7 +15,6 @@ import { logger, withTimeout } from "@/lib/utils";
 
 export class HotelAdapterManager {
   private adapters: HotelAdapter[] = [];
-  private scrapingLoaded = false;
 
   constructor() {
     if (env.stayApiKey) this.adapters.push(new StayApiAdapter());
@@ -23,19 +22,7 @@ export class HotelAdapterManager {
       this.adapters.push(new HotelbedsAdapter());
     }
     if (env.makcorpsKey) this.adapters.push(new MakcorpsAdapter());
-    // Scraping adapter added lazily on first search if enabled
     this.adapters.push(new MockHotelAdapter());
-  }
-
-  private async ensureScrapingLoaded() {
-    if (this.scrapingLoaded || !env.enableScraping) return;
-    this.scrapingLoaded = true;
-    try {
-      const { TripComHotelScraper } = await import("@/lib/adapters/scraping/hotels");
-      this.adapters.splice(this.adapters.length - 1, 0, new TripComHotelScraper());
-    } catch {
-      // scraping module not available
-    }
   }
 
   async searchHotels(input: {
@@ -44,8 +31,6 @@ export class HotelAdapterManager {
     checkInDate: string;
     checkOutDate: string;
   }): Promise<SearchResult<HotelOffer>> {
-    await this.ensureScrapingLoaded();
-
     let lastError: string | undefined;
 
     for (const adapter of this.adapters) {

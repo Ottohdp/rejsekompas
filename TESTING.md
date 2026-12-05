@@ -1,13 +1,28 @@
 # Rejsekompas — testrapport
 
-## Testsuite (nuværende)
+## Aktuel status: data og bookinglinks
 
-| Kommando | Hvad den tester | Kræver |
-|---|---|---|
-| `npm test` | 21 enhedstests (scoring, adaptere, validering, UI) i jsdom | Intet |
-| `npm run test:integration` | E2E: rigtig søgning Gran Canaria → fly + hotel via Trip.com-scraper-kæden (6 tests: status, adaptervalg, priser, bookinglinks, budget) | Trip.com-scraper-containeren kører på `localhost:8000` |
+Trip.com-scraperen er fjernet fra søgeflowet. Den tidligere integrationstest beviste, at adapterne svarede med positive tal og HTTPS-links, ikke at tilbuddene kunne bookes til den viste pris.
 
-Integrationstesten kører med `vitest.integration.config.ts` (node-miljø, `ENABLE_SCRAPING=true`, 120 s timeout) og er bevidst udeladt af `npm test`, så enhedstests aldrig afhænger af eksterne tjenester. Sidst kørt 2026-12-05: 21/21 + 6/6 grønne, `usedAdapters.flights = "headless-flight-scraper"`, `hotels = "trip-com-hotel-scraper"`, `mock = false`.
+| Kontrol | Resultat |
+|---|---|
+| Reproduktion før rettelsen | En forespørgsel for 3 voksne og 2 værelser udløste to kald til den lokale scraper (opsnappet af testen uden netværk). Hotelkaldet sendte 2 voksne og 1 værelse. Flykaldet bad om en rutekalender uden ud-/hjemrejsedatoer eller antal voksne. Koden omsatte kalenderprisen til en tur-returpris og satte flylinket til 1 voksen. |
+| `npm test` | 21 bestået: scoring, adaptere, validering og UI. |
+| `npm run test:integration` | 4 bestået via den faktiske API-handler, uden scraper, netværk eller API-nøgler. Dækker gammel konfiguration uden scraperkald, datoer og budget, tomt resultat og ugyldigt antal voksne. |
+| Chromium, produktionsbuild | Desktop (1.440 px) og mobil (390 px): CPH → Gran Canaria, 12.–19. juli 2030, 3 voksne, 2 værelser, 25.000 kr. Hver søgning gav 5 markerede demoforslag, ingen udbyderlinks, ingen vandret overflow og ingen JavaScript-fejl. Begge viste den særskilte tomme tilstand for »Ukendt sted«. Testdatoerne er illustrative. |
+| Lint, TypeScript og produktionsbuild | Bestået. |
+
+Der blev ikke foretaget booking eller betalte kald. Trip.coms vilkår kræver licens til kommerciel brug af indholdet, og `robots.txt` udelukker bl.a. hotelresultatsiden for generelle crawlere. Der er ikke dokumenteret tilladelse til den brug i Rejsekompas.[1][2]
+
+**Næste gratis afprøvning:** Ktemia oplyser 100 API-kald om måneden uden kort.[3] API- og MCP-dokumentationen beskriver returrejser, hoteller og udbyderlinks, men prisoversigten placerer »Booking links and redirect« under Pro. Adgang til brugbare links på gratisplanen er derfor ikke bekræftet.[3][4][5] En rigtig test kræver en gratis nøgle og en enkelt søgning, hvor pris, valuta, belægning, datoer og links sammenholdes med de konkrete tilbud. Se `PRODUKTPLAN.md`.
+
+## Sources
+
+[1] https://www.trip.com/contents/service-guideline/terms.html
+[2] https://www.trip.com/robots.txt
+[3] https://www.ktemia.com/pricing
+[4] https://www.ktemia.com/docs/mcp
+[5] https://www.ktemia.com/docs/api
 
 ---
 

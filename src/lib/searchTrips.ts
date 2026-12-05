@@ -117,9 +117,8 @@ export async function searchTrips(input: TravelSearchInput) {
 
   const usedMock = flightSource === "mock" && hotelSource === "mock";
 
-  // Adapters tag offers with the *external* destination code (IATA for flights,
-  // Trip.com city id for hotels). Scoring joins flights+hotels on destinationId
-  // and looks destinations up by *internal* id, so normalise back here.
+  // Adapters can use external destination codes. Scoring joins flights and hotels
+  // on destinationId and looks destinations up by their internal id.
   const normalizeDestinationIds = <T extends { destinationId?: string | null }>(
     offers: T[]
   ): T[] =>
@@ -147,7 +146,7 @@ export async function searchTrips(input: TravelSearchInput) {
     usedAdapters: {
       flights: flightSource,
       hotels: hotelSource,
-      scraping: env.enableScraping,
+      scraping: false,
       mock: usedMock,
       flightError,
       hotelError,
@@ -155,14 +154,12 @@ export async function searchTrips(input: TravelSearchInput) {
       adaptersAttempted: [
         ...(env.aviationStackKey ? ["aviationstack"] : []),
         ...(env.flightApiKey ? ["flightapi"] : []),
-        ...(env.enableScraping ? ["headless-flight-scraper"] : []),
         "mock",
       ].filter((v, i, a) => a.indexOf(v) === i),
       hotelAdaptersAttempted: [
         ...(env.stayApiKey ? ["stayapi"] : []),
         ...(env.hotelbedsKey ? ["hotelbeds"] : []),
         ...(env.makcorpsKey ? ["makcorps"] : []),
-        ...(env.enableScraping ? ["headless-hotel-scraper"] : []),
         "mock",
       ].filter((v, i, a) => a.indexOf(v) === i),
     },

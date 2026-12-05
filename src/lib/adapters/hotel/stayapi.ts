@@ -23,7 +23,7 @@ export class StayApiAdapter implements HotelAdapter {
     }
 
     // StayAPI needs a concrete hotel_id; our destinationId is internal.
-    // If we don't have a mapped hotel id, return empty (scraper/mock will fill in).
+    // If we don't have a mapped hotel id, let the manager try the next adapter.
     const hotelId = input.destinationId ?? "";
     if (!hotelId || hotelId.length < 2) {
       return { items: [], source: "api", adapter: this.name, usedMock: false, error: "no hotel id" };

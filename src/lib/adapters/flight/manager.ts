@@ -1,8 +1,7 @@
 // Manager that tries flight adapters in order:
 // 1. AviationStack (free, 100/mo)
 // 2. FlightAPI (free, 20-30 credits)
-// 3. Headless scraping (if ENABLE_SCRAPING=true)
-// 4. Mock data (always available fallback)
+// 3. Mock data (always available fallback)
 //
 import { FlightAdapter, SearchResult, FlightOffer } from "@/lib/adapters/base";
 import { AviationStackAdapter } from "@/lib/adapters/flight/aviationstack";
@@ -14,24 +13,11 @@ import { logger, withTimeout } from "@/lib/utils";
 
 export class FlightAdapterManager {
   private adapters: FlightAdapter[] = [];
-  private scrapingLoaded = false;
 
   constructor() {
     if (env.aviationStackKey) this.adapters.push(new AviationStackAdapter());
     if (env.flightApiKey) this.adapters.push(new FlightApiAdapter());
-    // Scraping adapter added lazily on first search if enabled
     this.adapters.push(new MockFlightAdapter());
-  }
-
-  private async ensureScrapingLoaded() {
-    if (this.scrapingLoaded || !env.enableScraping) return;
-    this.scrapingLoaded = true;
-    try {
-      const { HeadlessFlightScraper } = await import("@/lib/adapters/scraping/flights");
-      this.adapters.splice(this.adapters.length - 1, 0, new HeadlessFlightScraper());
-    } catch {
-      // scraping module not available
-    }
   }
 
   async searchFlights(input: {
@@ -40,8 +26,6 @@ export class FlightAdapterManager {
     returnDate: string;
     destinationId?: string | null;
   }): Promise<SearchResult<FlightOffer>> {
-    await this.ensureScrapingLoaded();
-
     let lastError: string | undefined;
 
     for (const adapter of this.adapters) {

@@ -13,9 +13,6 @@ export type EnvConfig = {
   hotelbedsSecret?: string;
   makcorpsKey?: string;        // https://makcorps.com/ (hotel price comparison)
 
-  // Scraping toggle
-  enableScraping: boolean;     // set "true" to allow headless scraping fallback
-
   // Cache
   cacheTtlSeconds: number;     // default 300 (5 min)
 };
@@ -34,7 +31,6 @@ export function loadEnv(): EnvConfig {
     hotelbedsKey: process.env.HOTELBEDS_KEY ?? undefined,
     hotelbedsSecret: process.env.HOTELBEDS_SECRET ?? undefined,
     makcorpsKey: makcorpsKey ?? undefined,
-    enableScraping: getEnv("ENABLE_SCRAPING", "false") === "true",
     cacheTtlSeconds: Number(getEnv("CACHE_TTL_SECONDS", "300")),
   };
 }

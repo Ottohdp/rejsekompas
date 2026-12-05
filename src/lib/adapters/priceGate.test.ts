@@ -5,7 +5,7 @@ import { HotelAdapterManager } from "./hotel/manager";
 import { StayApiAdapter } from "./hotel/stayapi";
 import { offersForDates } from "@/lib/mockOffers";
 
-vi.mock("@/lib/config", () => ({ env: { aviationStackKey: "fixture", stayApiKey: "fixture", enableScraping: false } }));
+vi.mock("@/lib/config", () => ({ env: { aviationStackKey: "fixture", stayApiKey: "fixture" } }));
 afterEach(() => vi.restoreAllMocks());
 
 const depart = "2027-02-10";

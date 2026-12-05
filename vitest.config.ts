@@ -12,7 +12,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: [],
     globals: true,
-    // Integration tests hit real services; run them with `npm run test:integration`.
+    // API integration tests use a separate Node environment; run npm run test:integration.
     exclude: ["**/node_modules/**", "**/dist/**", "tests/integration/**"],
   },
 });
