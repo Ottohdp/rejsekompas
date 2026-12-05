@@ -3,7 +3,7 @@
 // 2. Hotelbeds (free eval, 50/day)
 // 3. Headless scraping (if ENABLE_SCRAPING=true)
 // 4. Mock data (always available fallback)
-
+//
 import { HotelAdapter, SearchResult, HotelOffer } from "@/lib/adapters/base";
 import { StayApiAdapter } from "@/lib/adapters/hotel/stayapi";
 import { HotelbedsAdapter } from "@/lib/adapters/hotel/hotelbeds";
@@ -11,6 +11,7 @@ import { MakcorpsAdapter } from "@/lib/adapters/hotel/makcorps";
 import { mockHotelOffers } from "@/lib/mockOffers";
 import { env } from "@/lib/config";
 import { TravelSearchInput } from "@/lib/types";
+import { logger, withTimeout } from "@/lib/utils";
 
 export class HotelAdapterManager {
   private adapters: HotelAdapter[] = [];
@@ -30,8 +31,8 @@ export class HotelAdapterManager {
     if (this.scrapingLoaded || !env.enableScraping) return;
     this.scrapingLoaded = true;
     try {
-      const { HeadlessHotelScraper } = await import("@/lib/adapters/scraping/hotels");
-      this.adapters.splice(this.adapters.length - 1, 0, new HeadlessHotelScraper());
+      const { TripComHotelScraper } = await import("@/lib/adapters/scraping/hotels");
+      this.adapters.splice(this.adapters.length - 1, 0, new TripComHotelScraper());
     } catch {
       // scraping module not available
     }
@@ -49,14 +50,20 @@ export class HotelAdapterManager {
 
     for (const adapter of this.adapters) {
       try {
-        const result = await adapter.searchHotels(input);
-        const items = result.items.filter(({ priceBasisDKKPerRoom: price }) => Number.isFinite(price) && price > 0);
+        // Timeout wrapper: 15s for all adapters
+        const result = await withTimeout(adapter.searchHotels(input), 15000, `${adapter.name} hotels`);
+
+        const items = result.items.filter(
+          ({ priceBasisDKKPerRoom: price }) => Number.isFinite(price) && price > 0
+        );
         if (items.length > 0) {
           return { ...result, items };
         }
         if (result.error) lastError = result.error;
       } catch (e: unknown) {
-        lastError = e instanceof Error ? e.message : String(e);
+        const msg = e instanceof Error ? e.message : String(e);
+        logger.error(`HotelAdapterManager - ${adapter.name} failed: ${msg}`);
+        lastError = msg;
       }
     }
 
@@ -68,15 +75,18 @@ export class HotelAdapterManager {
   }
 }
 
+// Mock adapter that reuses existing mockOffers logic
 class MockHotelAdapter implements HotelAdapter {
   readonly kind = "mock" as const;
   readonly name = "mock";
 
   async searchHotels(input: {
     destinationId?: string | null;
+    destinationName?: string | null;
     checkInDate: string;
     checkOutDate: string;
   }): Promise<SearchResult<HotelOffer>> {
+    // Build a TravelSearchInput-compatible object for mockHotelOffers
     const searchInput: TravelSearchInput = {
       lang: "da",
       dateMode: "fixed",

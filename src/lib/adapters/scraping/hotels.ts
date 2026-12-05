@@ -1,33 +1,79 @@
-// Headless hotel scraper fallback using Playwright.
-// Only active when ENABLE_SCRAPING=true.
-// Targets sites that permit scraping (checked robots.txt + ToS).
-// Returns empty if Playwright is not installed or scraping is disabled.
+// Trip.com hotel adapter backed by the local Trip.com scraper service
+// (http://localhost:8000). Only active when ENABLE_SCRAPING=true.
 //
-// Implementation notes:
-// - We use Playwright to render JS-heavy hotel search results pages.
-// - Major OTAs (Booking.com, Expedia, Hotels.com) block automated browsers,
-//   so we detect bot walls and return empty results with a clear error.
-// - When a scrapeable target is found, parse hotel name, price, rating,
-//   pool, beach distance, and booking URL into our canonical HotelOffer shape.
+// The scraper's /hotels/search endpoint takes `destination` (a Trip.com city
+// id), `check_in`, `check_out`, `adults` and `rooms`, and returns hotel cards
+// with an embedded `room.price` block in USD. We map that onto the canonical
+// HotelOffer shape and convert USD -> DKK at a fixed rate.
 //
+// Fallback chain when the service is down: empty result + error string, so
+// the hotel manager can fall through to the next adapter.
+
 import { HotelAdapter, SearchResult, HotelOffer } from "@/lib/adapters/base";
 import { env } from "@/lib/config";
-import type { Page } from "playwright";
 
-export class HeadlessHotelScraper implements HotelAdapter {
+type RoomPrice = {
+  amount?: number | null;
+  currency?: string | null;
+  display?: string | null;
+  total?: number | null;
+  taxes_and_fees?: number | null;
+  explanation?: string | null;
+};
+
+type Room = {
+  id?: number | null;
+  name?: string | null;
+  price?: RoomPrice | null;
+  tags?: {
+    advantages?: string[];
+    promotions?: string[];
+    discounts?: string[];
+    highlights?: string[];
+  } | null;
+};
+
+type HotelResult = {
+  id?: number | null;
+  name?: string | null;
+  english_name?: string | null;
+  link?: string | null;
+  star?: number | null;
+  rating?: {
+    score?: number | null;
+    max?: number | null;
+    review_count?: number | null;
+    label?: string | null;
+    summary_sentence?: string | null;
+    highlights?: string[];
+  } | null;
+  location?: {
+    city?: string | null;
+    country?: string | null;
+    description?: string | null;
+  } | null;
+  highlights?: string[];
+  room?: Room | null;
+  tags?: unknown;
+};
+
+type HotelsResponse = {
+  results?: HotelResult[];
+  currency?: string;
+  check_in?: string;
+  check_out?: string;
+  nights?: number;
+  adults?: number;
+  rooms?: number;
+};
+
+const USD_TO_DKK = 7.0;
+const SERVICE_BASE = "http://localhost:8000";
+const SEARCH_TIMEOUT_MS = 20000;
+
+export class TripComHotelScraper implements HotelAdapter {
   readonly kind = "scraping" as const;
-  readonly name = "headless-hotel-scraper";
-
-  /** Wraps a promise with a timeout. Rejects with a TimeoutError if not resolved in time. */
-  private static withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-    let timeoutId: NodeJS.Timeout | null = null;
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      timeoutId = setTimeout(() => reject(new Error("scraper timeout")), ms);
-    });
-    return Promise.race([promise, timeoutPromise]).finally(() => {
-      if (timeoutId) clearTimeout(timeoutId);
-    });
-  }
+  readonly name = "trip-com-hotel-scraper";
 
   async searchHotels(input: {
     destinationId?: string | null;
@@ -45,38 +91,21 @@ export class HeadlessHotelScraper implements HotelAdapter {
       };
     }
 
-    let _playwrightLoaded = false;
-    try {
-      await import("playwright");
-      _playwrightLoaded = true;
-    } catch {
-      // Playwright not installed — scraping unavailable
-    }
-    if (!_playwrightLoaded) {
+    const { destinationId, destinationName, checkInDate, checkOutDate } = input;
+    const cityId = await this.resolveCityId(destinationId ?? destinationName ?? null);
+    if (!cityId) {
       return {
         items: [],
         source: "scraping",
         adapter: this.name,
         usedMock: false,
-        error: "Playwright not installed",
+        error: `could not resolve a Trip.com city id for "${destinationId ?? destinationName ?? ""}"`,
       };
     }
 
-    const destinationName = input.destinationName ?? input.destinationId ?? "";
-    if (!destinationName) {
-      return {
-        items: [],
-        source: "scraping",
-        adapter: this.name,
-        usedMock: false,
-        error: "no destination",
-      };
-    }
-
-    // Wrap the entire scrape in a 25s overall timeout so we fail fast
-    // and fall back to mock data instead of blocking for 5+ minutes.
+    let data: HotelsResponse;
     try {
-      return await HeadlessHotelScraper.withTimeout(this.scrapeWithBrowser(input), 25000);
+      data = await this.fetchHotels(cityId, checkInDate, checkOutDate);
     } catch (e: unknown) {
       return {
         items: [],
@@ -86,181 +115,145 @@ export class HeadlessHotelScraper implements HotelAdapter {
         error: e instanceof Error ? e.message : String(e),
       };
     }
-  }
 
-  private async scrapeWithBrowser(input: {
-    destinationId?: string | null;
-    destinationName?: string | null;
-    checkInDate: string;
-    checkOutDate: string;
-  }): Promise<SearchResult<HotelOffer>> {
-    const destinationName = input.destinationName ?? input.destinationId ?? "";
-
-    const { chromium } = await import("playwright");
-    const browser = await chromium.launch({
-      headless: true,
-      args: [
-        "--disable-gpu",
-        "--disable-dev-shm-usage",
-        "--disable-setuid-sandbox",
-        "--no-sandbox",
-        "--disable-100-percent-cpu",
-        "--disable-notifications",
-      ],
-    });
-    try {
-      const context = await browser.newContext({
-        viewport: { width: 1280, height: 800 },
-        userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-      });
-      const page = await context.newPage();
-
-      // Speed up page loading by blocking unnecessary resources
-      await page.route("**/*", (route) => {
-        const resourceType = route.request().resourceType();
-        if (["image", "font", "media"].includes(resourceType)) {
-          route.abort();
-        } else {
-          route.continue();
-        }
-      });
-
-      const url = this.buildSearchUrl(destinationName, input.checkInDate, input.checkOutDate);
-
-      // 15s navigation timeout — Trip.com is slow; don't wait forever
-      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 15000 });
-
-      // Detect bot walls / captcha / access denied
-      const bodyText = await page.locator("body").innerText({ timeout: 5000 }).catch(() => "");
-      const isBlocked =
-        /bot|captcha|access denied|human|verify|cloudflare|akamai|perimeterx/i.test(
-          bodyText
-        ) ||
-        bodyText.trim().length < 200;
-
-      if (isBlocked) {
-        return {
-          items: [],
-          source: "scraping",
-          adapter: this.name,
-          usedMock: false,
-          error: "target site blocks automated access",
-        };
-      }
-
-      // Parse hotel cards from the Trip.com page.
-      const hotels = await this.parseHotelCards(page, input);
-
+    const results = data.results ?? [];
+    if (results.length === 0) {
       return {
-        items: hotels,
+        items: [],
         source: "scraping",
         adapter: this.name,
         usedMock: false,
-        ...(hotels.length === 0
-          ? { error: "no hotels found on target site" }
-          : {}),
+        error: "Trip.com hotel search returned no results",
       };
-    } finally {
-      await browser.close().catch(() => {});
+    }
+
+    const items: HotelOffer[] = [];
+    for (const hotel of results) {
+      const offer = this.toHotelOffer(hotel, cityId, checkInDate, checkOutDate);
+      if (offer) items.push(offer);
+    }
+
+    if (items.length === 0) {
+      return {
+        items: [],
+        source: "scraping",
+        adapter: this.name,
+        usedMock: false,
+        error: "no hotels with a valid price in the Trip.com response",
+      };
+    }
+
+    items.sort((a, b) => a.priceBasisDKKPerRoom - b.priceBasisDKKPerRoom);
+
+    return {
+      items,
+      source: "scraping",
+      adapter: this.name,
+      usedMock: false,
+    };
+  }
+
+  /** Resolve a destination name / city / Trip.com city id to a city id. */
+  private async resolveCityId(destination: string | null | undefined): Promise<string | null> {
+    const raw = (destination ?? "").trim();
+    if (!raw) return null;
+    if (/^\d+$/.test(raw)) return raw;
+
+    try {
+      const res = await fetch(
+        `${SERVICE_BASE}/destinations/search?query=${encodeURIComponent(raw)}`,
+        { signal: AbortSignal.timeout(5000) }
+      );
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        results?: Array<{ id?: number | string | null }>;
+      };
+      const first = data.results?.[0];
+      const id = first?.id;
+      return id != null ? String(id) : null;
+    } catch {
+      return null;
     }
   }
 
-  /** Build the search URL for Trip.com. */
-  private buildSearchUrl(
-    destination: string,
+  /** Fetch the hotel list for a city + date range from the local service. */
+  private async fetchHotels(
+    cityId: string,
     checkIn: string,
     checkOut: string
-  ): string {
+  ): Promise<HotelsResponse> {
     const params = new URLSearchParams({
-      location: destination,
-      checkin: checkIn,
-      checkout: checkOut,
-      adult: "2",
+      destination: cityId,
+      check_in: checkIn,
+      check_out: checkOut,
+      adults: "2",
       rooms: "1",
     });
-    return `https://www.trip.com/hotels/?${params.toString()}`;
+    const url = `${SERVICE_BASE}/hotels/search?${params.toString()}`;
+
+    let res: Response;
+    try {
+      res = await fetch(url, { signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) });
+    } catch (e: unknown) {
+      if (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")) {
+        throw new Error("Trip.com hotel scraper service timeout");
+      }
+      throw new Error("Trip.com hotel scraper service unavailable");
+    }
+
+    if (!res.ok) {
+      throw new Error(`Trip.com hotel scraper returned HTTP ${res.status}`);
+    }
+
+    return (await res.json()) as HotelsResponse;
   }
 
-  /** Parse hotel cards from the Trip.com page. */
-  private async parseHotelCards(
-    page: Page,
-    input: {
-      destinationId?: string | null;
-      checkInDate: string;
-      checkOutDate: string;
-    }
-  ): Promise<HotelOffer[]> {
-    // Wait for hotel cards to render (Trip.com is JS-heavy)
-    await page.waitForSelector('[class*="hotelCard"]', { timeout: 10000 }).catch(() => {});
+  /** Map one Trip.com hotel card onto the canonical HotelOffer shape. */
+  private toHotelOffer(
+    hotel: HotelResult,
+    cityId: string,
+    checkInDate: string,
+    checkOutDate: string
+  ): HotelOffer | null {
+    const price = hotel.room?.price;
+    const amount = price?.amount ?? price?.total ?? null;
+    if (amount == null || !Number.isFinite(amount) || amount <= 0) return null;
+    if (price?.currency && price.currency !== "USD") return null;
 
-    const cards = await page.locator('[class*="hotelCard"]').all();
-    const hotels: HotelOffer[] = [];
-    const USD_TO_DKK = 7.0;
+    const name = hotel.english_name ?? hotel.name ?? "";
+    if (!name) return null;
 
-    for (const card of cards.slice(0, 20)) {
-      try {
-        const text = await card.innerText().catch(() => "");
-        if (!text || text.length < 10) continue;
+    const rating = hotel.rating ?? {};
+    const score = rating.score ?? 0;
+    const reviewCount = rating.review_count ?? 0;
 
-        // Skip non-hotel promo content
-        if (/Top luxury|Welcome aboard|promo code|Download the app/i.test(text)) continue;
+    // Pool detection: Trip.com exposes amenity/description text, not a boolean.
+    const haystack = [
+      rating.summary_sentence ?? "",
+      ...(hotel.highlights ?? []),
+      ...(rating.highlights ?? []),
+      hotel.location?.description ?? "",
+    ]
+      .join(" ")
+      .toLowerCase();
+    const pool = /pool|swimming/.test(haystack);
 
-        // Extract rating (e.g., "8.5 / 10")
-        const ratingMatch = text.match(/(\d\.\d)\s*\/\s*10/);
-        const rating = ratingMatch ? parseFloat(ratingMatch[1]) : 0;
+    const priceDKK = Math.round(amount * USD_TO_DKK);
 
-        // Extract reviews count (e.g., "12,914 reviews")
-        const reviewMatch = text.match(/([\d,]+)\s*reviews?/i);
-        const reviewCount = reviewMatch ? parseInt(reviewMatch[1].replace(/,/g, ""),
-          10) : 0;
-
-        // Extract price (e.g., "FromUS$105" or "US$105")
-        const priceMatch = text.match(/US\$\s*(\d[\d,]*)/);
-        const priceUsd = priceMatch ? parseInt(priceMatch[1].replace(/,/g, ""),
-          10) : null;
-        if (!priceUsd) continue;
-
-        // Extract hotel name: first line that isn't a rating, price, address, or distance
-        const lines = text.split("\n").map((l) => l.trim()).filter((l) => l.length > 0);
-        let name = "";
-        for (const line of lines) {
-          if (/(\d\.\d)\s*\/\s*10/.test(line)) continue;
-          if (/reviews?/i.test(line)) continue;
-          if (/US$/.test(line)) continue;
-          if (/KM|km|from city center/i.test(line)) continue;
-          if (/From/.test(line)) continue;
-          if (line.length >= 3 && line.length <= 60) {
-            name = line;
-            break;
-          }
-        }
-        if (!name) continue;
-
-        // Extract booking URL
-        const linkEl = await card.locator("a").first();
-        const href = await linkEl.getAttribute("href").catch(() => null);
-        const bookingUrl = href ? (href.startsWith("http") ? href : `https://www.trip.com${href}`) : "";
-
-        hotels.push({
-          id: `trip_${name.replace(/[^a-z0-9]/gi, "_").toLowerCase()}_${input.checkInDate}`,
-          destinationId: input.destinationId ?? "",
-          name,
-          areaLabel: "",
-          pool: false,
-          beachDistanceKm: null,
-          rating,
-          reviewCount,
-          checkInDate: input.checkInDate,
-          checkOutDate: input.checkOutDate,
-          priceBasisDKKPerRoom: Math.round(priceUsd * USD_TO_DKK),
-          bookingUrl,
-          cityTaxDKKPerPerson: null,
-        });
-      } catch {
-        continue;
-      }
-    }
-
-    return hotels;
+    return {
+      id: `trip_${hotel.id ?? name.replace(/[^a-z0-9]/gi, "_").toLowerCase()}_${checkInDate}`,
+      destinationId: cityId,
+      name,
+      areaLabel: hotel.location?.city ?? hotel.location?.description ?? "",
+      pool,
+      beachDistanceKm: null,
+      rating: score,
+      reviewCount,
+      checkInDate,
+      checkOutDate,
+      priceBasisDKKPerRoom: priceDKK,
+      bookingUrl: hotel.link ?? "",
+      cityTaxDKKPerPerson: null,
+    };
   }
 }

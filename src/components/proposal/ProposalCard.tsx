@@ -45,94 +45,107 @@ function providerLink(value: string) {
 export function ProposalCard({ proposal }: { proposal: TripProposal }) {
   const directText = proposal.flight.direct ? "Direkte fly" : "Ikke direkte";
   const isDemo = proposal.isDemo !== false;
-  const links = isDemo ? [] : [
-    { label: "Se fly hos udbyderen", href: providerLink(proposal.flight.bookingUrl) },
-    { label: "Se hotel hos udbyderen", href: providerLink(proposal.hotel.bookingUrl) },
-  ].filter((link): link is { label: string; href: string } => link.href !== null);
+  const links = isDemo
+    ? []
+    : [
+        { label: "Se fly hos udbyderen", href: providerLink(proposal.flight.bookingUrl) },
+        { label: "Se hotel hos udbyderen", href: providerLink(proposal.hotel.bookingUrl) },
+      ].filter((link): link is { label: string; href: string } => link.href !== null);
 
   return (
-    <div className="border border-border rounded-xl p-4 bg-card">
-      {isDemo && <p className="mb-2 text-sm font-semibold">Demoeksempel – ikke bookbart</p>}
+    <div
+      className={`border border-border rounded-xl p-4 bg-card transition-all ${
+        isDemo ? "bg-muted/30" : "hover:shadow-md hover:border-primary/30"
+      }`}
+    >
+      {isDemo && (
+        <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+          <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Demoeksempel</span>
+          <span>– ikke bookbart</span>
+        </div>
+      )}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="text-base font-semibold">{proposal.destinationLabel}</div>
-          <div className="text-sm text-muted-foreground mt-1">
+          <div className="text-lg font-bold">{proposal.destinationLabel}</div>
+          <div className="text-sm text-muted-foreground mt-0.5">
             {proposal.hotel.name} • vurdering {proposal.hotel.rating.toFixed(1)}/10
           </div>
-          <div className="text-xs text-muted-foreground mt-2">
+          <div className="text-xs text-muted-foreground mt-1">
             {proposal.hotel.reviewCount} anmeldelser • pool: {proposal.hotel.pool ? "ja" : "nej"}
           </div>
         </div>
         <div className="text-right">
-          <div className="text-lg font-semibold">{formatDKK(proposal.totalBasisDKK)}</div>
-          <div className="text-xs text-muted-foreground">samlet basis (fly+hotel)</div>
+          <div className="text-2xl font-bold">{formatDKK(proposal.totalBasisDKK)}</div>
+          <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            samlet basis (fly+hotel)
+          </div>
           <div className="text-xs text-muted-foreground mt-1">{directText}</div>
         </div>
       </div>
 
-      <div className="mt-4 text-sm text-muted-foreground">
-        {proposal.explanation}
+      <div className="mt-4 p-3 bg-accent/50 rounded-lg border border-accent/20">
+        <div className="text-xs font-semibold mb-1 text-accent-foreground">Hvorfor dette match?</div>
+        <div className="text-sm text-foreground leading-relaxed">{proposal.explanation}</div>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-1.5">
         {proposal.matchReasons.slice(0, 4).map((r, idx) => (
           <div
             key={idx}
-            className="text-xs rounded-full border border-border px-3 py-1 bg-background"
+            className="text-[10px] rounded-full border border-border px-2 py-0.5 bg-background text-muted-foreground"
           >
             {r}
           </div>
         ))}
       </div>
 
-      <div className="mt-4">
-        <div className="grid grid-cols-2 gap-2 text-sm">
-          <div>
-            <div className="text-muted-foreground text-xs">Bagage</div>
-            <div className="font-medium">
-              {proposal.bagageDKKTotal == null
-                ? "ukendt"
-                : formatDKK(proposal.bagageDKKTotal)}
-            </div>
-          </div>
-          <div>
-            <div className="text-muted-foreground text-xs">Transfer</div>
-            <div className="font-medium">
-              {proposal.transferDKKTotal == null
-                ? "ukendt"
-                : formatDKK(proposal.transferDKKTotal)}
-            </div>
-          </div>
-          <div>
-            <div className="text-muted-foreground text-xs">Måltider</div>
-            <div className="font-medium">
-              {proposal.mealsDKKTotal == null
-                ? "ukendt"
-                : formatDKK(proposal.mealsDKKTotal)}
-            </div>
-          </div>
-          <div>
-            <div className="text-muted-foreground text-xs">Lokale afgifter</div>
-            <div className="font-medium">
-              {proposal.localTaxesDKKTotal == null
-                ? "ukendt"
-                : formatDKK(proposal.localTaxesDKKTotal)}
-            </div>
-          </div>
+      <div className="mt-4 pt-3 border-t border-border flex flex-wrap gap-x-6 gap-y-1">
+        <div className="flex gap-2 items-center">
+          <span className="text-[10px] text-muted-foreground uppercase">Bagage:</span>
+          <span className="text-xs font-medium">
+            {proposal.bagageDKKTotal == null ? "ukendt" : formatDKK(proposal.bagageDKKTotal)}
+          </span>
+        </div>
+        <div className="flex gap-2 items-center">
+          <span className="text-[10px] text-muted-foreground uppercase">Transfer:</span>
+          <span className="text-xs font-medium">
+            {proposal.transferDKKTotal == null ? "ukendt" : formatDKK(proposal.transferDKKTotal)}
+          </span>
+        </div>
+        <div className="flex gap-2 items-center">
+          <span className="text-[10px] text-muted-foreground uppercase">Måltider:</span>
+          <span className="text-xs font-medium">
+            {proposal.mealsDKKTotal == null ? "ukendt" : formatDKK(proposal.mealsDKKTotal)}
+          </span>
+        </div>
+        <div className="flex gap-2 items-center">
+          <span className="text-[10px] text-muted-foreground uppercase">Afgifter:</span>
+          <span className="text-xs font-medium">
+            {proposal.localTaxesDKKTotal == null ? "ukendt" : formatDKK(proposal.localTaxesDKKTotal)}
+          </span>
         </div>
       </div>
 
       {!isDemo && (
-        <div className="mt-4 flex gap-3 flex-wrap">
+        <div className="mt-4 flex gap-2 flex-wrap">
           {links.map(({ label, href }) => (
-            <a key={label} href={href} target="_blank" rel="noreferrer"
-              className="px-4 py-2 rounded-lg border border-border hover:bg-foreground hover:text-background text-sm bg-card">
+            <a
+              key={label}
+              href={href}
+              target="_blank"
+              rel="noreferrer"
+              className="px-3 py-1.5 rounded-lg border border-primary/20 bg-primary/5 hover:bg-primary hover:text-primary-foreground text-sm transition-all"
+            >
               {label}
             </a>
           ))}
-          {links.length < 2 && <p className="text-sm text-muted-foreground">
-            {links.length === 0 ? "Bookinglinks er ikke tilgængelige." : "Kun det viste bookinglink er tilgængeligt."}
-          </p>}
+          {links.length < 2 && (
+            <p className="text-sm text-muted-foreground italic">
+              {links.length === 0
+                ? "Bookinglinks er ikke tilgængelige."
+                : "Kun det viste bookinglink er tilgængeligt."}
+            </p>
+          )}
         </div>
       )}
     </div>

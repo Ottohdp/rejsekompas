@@ -41,10 +41,10 @@ export type DestinationCodeMap = Record<
 >;
 
 export const EXTERNAL_DESTINATION_CODES: DestinationCodeMap = {
-  gran_canaria: { flight: "LPA", hotel: "GC" },
-  tenerife: { flight: "TCI", hotel: "TF" },
-  lisbon: { flight: "LIS", hotel: "LIS" },
-  majorca: { flight: "PMI", hotel: "PMI" },
+  gran_canaria: { flight: "LPA", hotel: "1269" },
+  tenerife: { flight: "TCI", hotel: "41007" },
+  lisbon: { flight: "LIS", hotel: "1231" },
+  majorca: { flight: "PMI", hotel: "1267" },
 };
 
 export function listDestinations(): Destination[] {

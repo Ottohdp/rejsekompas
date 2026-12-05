@@ -117,11 +117,21 @@ export async function searchTrips(input: TravelSearchInput) {
 
   const usedMock = flightSource === "mock" && hotelSource === "mock";
 
+  // Adapters tag offers with the *external* destination code (IATA for flights,
+  // Trip.com city id for hotels). Scoring joins flights+hotels on destinationId
+  // and looks destinations up by *internal* id, so normalise back here.
+  const normalizeDestinationIds = <T extends { destinationId?: string | null }>(
+    offers: T[]
+  ): T[] =>
+    destinationId
+      ? offers.map((o) => ({ ...o, destinationId }))
+      : offers;
+
   const ranked = scoreAndRankTrip(
     input,
     destinationCandidates,
-    uniqueFlights,
-    uniqueHotels,
+    normalizeDestinationIds(uniqueFlights),
+    normalizeDestinationIds(uniqueHotels),
     { usedMock }
   );
 

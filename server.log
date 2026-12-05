@@ -18,3 +18,56 @@
  POST /api/search 400 in 7ms
  POST /api/search 200 in 27369ms
  ✓ Compiled in 6ms
+ ✓ Compiled / in 177ms (262 modules)
+ GET / 200 in 292ms
+ GET / 200 in 30ms
+ GET / 200 in 66ms
+ GET / 200 in 47ms
+ GET / 200 in 42ms
+ GET / 200 in 52ms
+ GET / 200 in 71ms
+ GET / 200 in 52ms
+ GET / 200 in 46ms
+ GET / 200 in 48ms
+ GET / 200 in 67ms
+ GET / 200 in 81ms
+ GET / 200 in 36ms
+ GET / 200 in 53ms
+ GET / 200 in 52ms
+ GET / 200 in 61ms
+ GET / 200 in 50ms
+ GET / 200 in 48ms
+ GET / 200 in 62ms
+ GET / 200 in 68ms
+ GET / 200 in 41ms
+ GET / 200 in 81ms
+ GET / 200 in 50ms
+ GET / 200 in 63ms
+ GET / 200 in 63ms
+ GET / 200 in 85ms
+ GET / 200 in 78ms
+ GET / 200 in 72ms
+ GET / 200 in 58ms
+ GET / 200 in 66ms
+ GET / 200 in 87ms
+ GET / 200 in 54ms
+ GET / 200 in 57ms
+ GET / 200 in 60ms
+ GET / 200 in 71ms
+ GET / 200 in 70ms
+ GET / 200 in 76ms
+ GET / 200 in 70ms
+ GET / 200 in 58ms
+ GET / 200 in 60ms
+ GET / 200 in 56ms
+ GET / 200 in 65ms
+ GET / 200 in 38ms
+ GET / 200 in 54ms
+ GET / 200 in 71ms
+ GET / 200 in 75ms
+ GET / 200 in 43ms
+ GET / 200 in 70ms
+ GET / 200 in 77ms
+ GET / 200 in 74ms
+ GET / 200 in 69ms
+ GET / 200 in 44ms

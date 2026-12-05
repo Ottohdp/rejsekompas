@@ -3,13 +3,14 @@
 // 2. FlightAPI (free, 20-30 credits)
 // 3. Headless scraping (if ENABLE_SCRAPING=true)
 // 4. Mock data (always available fallback)
-
+//
 import { FlightAdapter, SearchResult, FlightOffer } from "@/lib/adapters/base";
 import { AviationStackAdapter } from "@/lib/adapters/flight/aviationstack";
 import { FlightApiAdapter } from "@/lib/adapters/flight/flightapi";
 import { mockFlightOffers } from "@/lib/mockOffers";
 import { env } from "@/lib/config";
 import { TravelSearchInput } from "@/lib/types";
+import { logger, withTimeout } from "@/lib/utils";
 
 export class FlightAdapterManager {
   private adapters: FlightAdapter[] = [];
@@ -45,14 +46,20 @@ export class FlightAdapterManager {
 
     for (const adapter of this.adapters) {
       try {
-        const result = await adapter.searchFlights(input);
-        const items = result.items.filter(({ priceBasisDKKPerAdult: price }) => Number.isFinite(price) && price > 0);
+        // Timeout wrapper: 15s for all adapters
+        const result = await withTimeout(adapter.searchFlights(input), 15000, `${adapter.name} flights`);
+
+        const items = result.items.filter(
+          ({ priceBasisDKKPerAdult: price }) => Number.isFinite(price) && price > 0
+        );
         if (items.length > 0) {
           return { ...result, items };
         }
         if (result.error) lastError = result.error;
       } catch (e: unknown) {
-        lastError = e instanceof Error ? e.message : String(e);
+        const msg = e instanceof Error ? e.message : String(e);
+        logger.error(`FlightAdapterManager - ${adapter.name} failed: ${msg}`);
+        lastError = msg;
       }
     }
 
