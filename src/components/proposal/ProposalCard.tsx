@@ -42,7 +42,12 @@ function providerLink(value: string) {
   return null;
 }
 
-export function ProposalCard({ proposal }: { proposal: TripProposal }) {
+export function ProposalCard({ proposal, label, showPostcard = false, budget }: {
+  proposal: TripProposal;
+  label?: string;
+  showPostcard?: boolean;
+  budget?: number;
+}) {
   const directText = proposal.flight.direct ? "Direkte fly" : "Ikke direkte";
   const isDemo = proposal.isDemo !== false;
   const links = isDemo
@@ -53,101 +58,94 @@ export function ProposalCard({ proposal }: { proposal: TripProposal }) {
       ].filter((link): link is { label: string; href: string } => link.href !== null);
 
   return (
-    <div
-      className={`border border-border rounded-xl p-4 bg-card transition-all ${
-        isDemo ? "bg-muted/30" : "hover:shadow-md hover:border-primary/30"
-      }`}
-    >
-      {isDemo && (
-        <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
-          <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Demoeksempel</span>
-          <span>– ikke bookbart</span>
+    <article className="travel-card">
+      {showPostcard && (
+        <div className="travel-postcard">
+          <span>REJSEKOMPAS / POSTKORT</span>
+          <p>{proposal.destinationLabel}</p>
+          <small>Illustration · ikke et hotelbillede</small>
         </div>
       )}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="text-lg font-bold">{proposal.destinationLabel}</div>
-          <div className="text-sm text-muted-foreground mt-0.5">
-            {proposal.hotel.name} • vurdering {proposal.hotel.rating.toFixed(1)}/10
+      <div className="travel-card-body">
+        <div className="travel-card-flags">
+          {label && <span>{label}</span>}
+          {isDemo && <small>Demoeksempel <span>– ikke bookbart</span></small>}
+        </div>
+        <div className="travel-card-overview">
+          <div className="travel-card-title">
+            {!showPostcard && <p>{proposal.destinationLabel}</p>}
+            <h3>{proposal.hotel.name}</h3>
+            <div className="travel-card-meta">
+              <strong>{proposal.hotel.rating.toFixed(1)}/10</strong> · {proposal.hotel.reviewCount} anmeldelser
+            </div>
           </div>
-          <div className="text-xs text-muted-foreground mt-1">
-            {proposal.hotel.reviewCount} anmeldelser • pool: {proposal.hotel.pool ? "ja" : "nej"}
+          <div className="travel-card-dates">
+            <strong>{proposal.nights} nætter</strong>
+            <p>{formatDateShortDa(proposal.flight.departDate)} – {formatDateShortDa(proposal.flight.returnDepartDate)}</p>
+            <p>{directText} · Pool: {proposal.hotel.pool ? "ja" : "nej"}</p>
+          </div>
+          <div className="travel-card-price">
+            <strong>{formatDKK(proposal.totalBasisDKK)}</strong>
+            <p>Samlet basispris</p>
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-2xl font-bold">{formatDKK(proposal.totalBasisDKK)}</div>
-          <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
-            samlet basis (fly+hotel)
+        {typeof budget === "number" && budget > 0 && (
+          <div className="travel-budget-meter">
+            <meter aria-label={`Basispris i forhold til budget for ${proposal.hotel.name}`} min={0} max={budget} value={proposal.totalBasisDKK} />
+            <small>{formatDKK(budget - proposal.totalBasisDKK)} tilbage af basisbudgettet</small>
           </div>
-          <div className="text-xs text-muted-foreground mt-1">{directText}</div>
-        </div>
-      </div>
+        )}
 
-      <div className="mt-4 p-3 bg-accent/50 rounded-lg border border-accent/20">
-        <div className="text-xs font-semibold mb-1 text-accent-foreground">Hvorfor dette match?</div>
-        <div className="text-sm text-foreground leading-relaxed">{proposal.explanation}</div>
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {proposal.matchReasons.slice(0, 4).map((r, idx) => (
-          <div
-            key={idx}
-            className="text-[10px] rounded-full border border-border px-2 py-0.5 bg-background text-muted-foreground"
-          >
-            {r}
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-4 pt-3 border-t border-border flex flex-wrap gap-x-6 gap-y-1">
-        <div className="flex gap-2 items-center">
-          <span className="text-[10px] text-muted-foreground uppercase">Bagage:</span>
-          <span className="text-xs font-medium">
-            {proposal.bagageDKKTotal == null ? "ukendt" : formatDKK(proposal.bagageDKKTotal)}
-          </span>
-        </div>
-        <div className="flex gap-2 items-center">
-          <span className="text-[10px] text-muted-foreground uppercase">Transfer:</span>
-          <span className="text-xs font-medium">
-            {proposal.transferDKKTotal == null ? "ukendt" : formatDKK(proposal.transferDKKTotal)}
-          </span>
-        </div>
-        <div className="flex gap-2 items-center">
-          <span className="text-[10px] text-muted-foreground uppercase">Måltider:</span>
-          <span className="text-xs font-medium">
-            {proposal.mealsDKKTotal == null ? "ukendt" : formatDKK(proposal.mealsDKKTotal)}
-          </span>
-        </div>
-        <div className="flex gap-2 items-center">
-          <span className="text-[10px] text-muted-foreground uppercase">Afgifter:</span>
-          <span className="text-xs font-medium">
-            {proposal.localTaxesDKKTotal == null ? "ukendt" : formatDKK(proposal.localTaxesDKKTotal)}
-          </span>
-        </div>
-      </div>
-
-      {!isDemo && (
-        <div className="mt-4 flex gap-2 flex-wrap">
-          {links.map(({ label, href }) => (
-            <a
-              key={label}
-              href={href}
-              target="_blank"
-              rel="noreferrer"
-              className="px-3 py-1.5 rounded-lg border border-primary/20 bg-primary/5 hover:bg-primary hover:text-primary-foreground text-sm transition-all"
-            >
-              {label}
-            </a>
-          ))}
-          {links.length < 2 && (
-            <p className="text-sm text-muted-foreground italic">
-              {links.length === 0
-                ? "Bookinglinks er ikke tilgængelige."
-                : "Kun det viste bookinglink er tilgængeligt."}
-            </p>
+        <details className="travel-details">
+          <summary>Se rejsedetaljer</summary>
+          <dl className="travel-itinerary">
+            <div><dt>Fly ud</dt><dd>{proposal.flight.departAirportCode} · {formatDateShortDa(proposal.flight.departDate)} · {proposal.flight.airline}</dd></div>
+            <div><dt>Fly hjem</dt><dd>{formatDateShortDa(proposal.flight.returnDepartDate)}</dd></div>
+            <div><dt>Hotelophold</dt><dd>{formatDateShortDa(proposal.hotel.checkInDate)} – {formatDateShortDa(proposal.hotel.checkOutDate)}{proposal.hotel.areaLabel ? ` · ${proposal.hotel.areaLabel}` : ""}</dd></div>
+          </dl>
+          <p><strong>Hvorfor dette match?</strong> {proposal.explanation}</p>
+          {proposal.matchReasons.length > 0 && (
+            <ul role="list" className="mt-2 flex flex-wrap gap-1.5">
+              {proposal.matchReasons.slice(0, 4).map((reason, index) => (
+                <li key={index} className="text-xs rounded-full border border-border px-2 py-0.5 bg-background text-muted-foreground">
+                  {reason}
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
-      )}
-    </div>
+          <dl className="travel-extras">
+            {([
+              ["Bagage", proposal.bagageDKKTotal], ["Transfer", proposal.transferDKKTotal],
+              ["Måltider", proposal.mealsDKKTotal], ["Afgifter", proposal.localTaxesDKKTotal],
+            ] as const).map(([name, value]) => (
+              <div key={name}><dt>{name}</dt><dd>{value == null ? "Ukendt" : formatDKK(value)}</dd></div>
+            ))}
+          </dl>
+        </details>
+
+        {!isDemo && (
+          <div className="mt-4 flex gap-2 flex-wrap">
+            {links.map(({ label, href }) => (
+              <a
+                key={label}
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                className="px-3 py-1.5 rounded-lg border border-primary/20 bg-primary/5 hover:bg-primary hover:text-primary-foreground text-sm transition-all"
+              >
+                {label}
+              </a>
+            ))}
+            {links.length < 2 && (
+              <p className="text-sm text-muted-foreground italic">
+                {links.length === 0
+                  ? "Bookinglinks er ikke tilgængelige."
+                  : "Kun det viste bookinglink er tilgængeligt."}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </article>
   );
 }

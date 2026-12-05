@@ -1,5 +1,20 @@
 # Rejsekompas — testrapport
 
+## Tre layoutforslag på samme søgning
+
+| Kontrol | Resultat |
+|---|---|
+| Chromium, produktionsbuild | Alle tre layouts bestod på 1.440 px desktop, 390 px mobil og 320 px mobil i mørk tilstand. CPH → Gran Canaria, 12.–19. juli 2030, 3 voksne, 2 værelser, 25.000 kr. |
+| Layoutskift | Samme formular og fem markerede demoforslag i alle visninger. Tastatur kunne skifte layout og åbne/lukke detaljerne. Der blev ikke afsendt nye søgninger ved skift. |
+| Budget og galleri | Prisrækkefølgen og målernes værdier matchede API-svaret og det afsendte budget, også efter redigering af formularen uden en ny søgning. Postkortet er en illustration, ikke et hotelbillede. |
+| Datofelternes bredde | Datoerne får hver sin række, når selve formularen er for smal, også i sidepanelet på desktop. Dansk Chromium bekræftede mindst 170 px pr. datofelt i alle tre layouts ved ti bredder fra 320 px til 1.440 px, herunder skiftet ved 920 px. |
+| Tom tilstand og konsol | »Ukendt sted« gav ingen forslag på tværs af layoutskift. Ingen vandret overflow, browserfejl eller bookinglinks for demoforslag. |
+| Projektchecks | 22 enhedstests, 4 API-integrationstests, lint, TypeScript og produktionsbuild bestod. |
+
+Der blev ikke kaldt eksterne rejse-API'er eller foretaget bookinger. Livepriser og prisopdatering er fortsat uden for den verificerede funktionalitet.
+
+---
+
 ## Aktuel status: data og bookinglinks
 
 Trip.com-scraperen er fjernet fra søgeflowet. Den tidligere integrationstest beviste, at adapterne svarede med positive tal og HTTPS-links, ikke at tilbuddene kunne bookes til den viste pris.

@@ -39,16 +39,16 @@ export default function SearchForm({
   };
 
   const title = useMemo(() => {
-    return lang === "da" ? "Rejsekompas" : "Travel Compass";
+    return lang === "da" ? "Din søgning" : "Your search";
   }, [lang]);
 
   return (
-    <div className="border border-border rounded-2xl p-5 bg-card">
+    <div className="travel-search border border-border rounded-2xl p-5 bg-card">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <div className="text-xl font-bold">{title}</div>
+          <h2 className="text-xl font-bold">{title}</h2>
           <div className="text-sm text-muted-foreground mt-1">
-            Få forslag baseret på pris (fly+hotel) og dine ønsker.
+            Sammensæt fly og hotel.
           </div>
         </div>
         <div className="flex gap-2 items-center">
@@ -88,8 +88,9 @@ export default function SearchForm({
         onSubmit={handleSubmit}
       >
         <div>
-          <label className="text-sm font-medium">Afrejselufthavn (kode)</label>
+          <label htmlFor="origin" className="text-sm font-medium">Afrejselufthavn (kode)</label>
           <input
+            id="origin"
             value={values.fromAirportCode}
             onChange={(e) =>
               setValues((v) => ({ ...v, fromAirportCode: e.target.value.toUpperCase().slice(0, 3) }))
@@ -100,8 +101,10 @@ export default function SearchForm({
         </div>
 
         <div>
-          <label className="text-sm font-medium">Destination (by/land)</label>
+          <label htmlFor="destination" className="text-sm font-medium">Destination (by/land)</label>
           <input
+            id="destination"
+            aria-describedby="destination-help"
             value={values.destinationQuery}
             onChange={(e) =>
               setValues((v) => ({ ...v, destinationQuery: e.target.value }))
@@ -109,14 +112,15 @@ export default function SearchForm({
             className="mt-1 w-full border border-border rounded-lg px-3 py-2 bg-background"
             placeholder="fx Gran Canaria"
           />
-          <div className="text-xs text-muted-foreground mt-1">
-            MVP matcher kun konkrete steder i demo-data.
+          <div id="destination-help" className="text-xs text-muted-foreground mt-1">
+            Søg uden destinationsfilter ved at lade feltet stå tomt.
           </div>
         </div>
 
-        <div>
-          <label className="text-sm font-medium">Afrejsedato</label>
+        <div className="travel-form-date-field">
+          <label htmlFor="departure" className="text-sm font-medium">Afrejsedato</label>
           <input
+            id="departure"
             type="date"
             value={values.departureDate}
             onChange={(e) => setValues((v) => ({ ...v, departureDate: e.target.value }))}
@@ -124,9 +128,10 @@ export default function SearchForm({
           />
         </div>
 
-        <div>
-          <label className="text-sm font-medium">Returdato</label>
+        <div className="travel-form-date-field">
+          <label htmlFor="return" className="text-sm font-medium">Returdato</label>
           <input
+            id="return"
             type="date"
             value={values.returnDate}
             onChange={(e) => setValues((v) => ({ ...v, returnDate: e.target.value }))}
@@ -134,9 +139,9 @@ export default function SearchForm({
           />
         </div>
 
-        <div className="md:col-span-2">
+        <div className="travel-form-wide travel-form-dates md:col-span-2">
           <label className="text-sm font-medium">Datoer</label>
-          <div className="flex gap-3 items-center mt-2">
+          <div className="flex flex-wrap gap-3 items-center mt-2">
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
                 type="radio"
@@ -145,7 +150,7 @@ export default function SearchForm({
                 checked={values.dateMode === "fixed"}
                 onChange={() => setValues((v) => ({ ...v, dateMode: "fixed", flexDays: 0 }))}
               />
-              <span className="text-sm font-medium">Fikse datoer</span>
+              <span className="text-sm font-medium">Faste datoer</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
@@ -161,6 +166,7 @@ export default function SearchForm({
               type="number"
               min={0}
               max={7}
+              aria-label="Antal fleksible dage"
               value={values.flexDays ?? 3}
               disabled={values.dateMode !== "flex"}
               onChange={(e) => setValues((v) => ({ ...v, flexDays: Number(e.target.value) }))}
@@ -176,8 +182,9 @@ export default function SearchForm({
         </div>
 
         <div>
-          <label className="text-sm font-medium">Antal voksne</label>
+          <label htmlFor="adults" className="text-sm font-medium">Antal voksne</label>
           <input
+            id="adults"
             type="number"
             min={1}
             max={9}
@@ -188,8 +195,9 @@ export default function SearchForm({
         </div>
 
         <div>
-          <label className="text-sm font-medium">Antal værelser</label>
+          <label htmlFor="rooms" className="text-sm font-medium">Antal værelser</label>
           <input
+            id="rooms"
             type="number"
             min={1}
             max={9}
@@ -199,7 +207,7 @@ export default function SearchForm({
           />
         </div>
 
-        <div className="md:col-span-2">
+        <div className="travel-form-wide travel-form-types md:col-span-2">
           <label className="text-sm font-medium">Rejsetype</label>
           <TravelTypeChips
             value={values.travelTypes as unknown as string[]}
@@ -217,16 +225,17 @@ export default function SearchForm({
           )}
         </div>
 
-        <div className="md:col-span-2">
+        <div className="travel-form-wide travel-form-wishes md:col-span-2">
           <label className="text-sm font-medium">Ønsker</label>
           <div className="mt-2">
             <WishesPanel wishes={values.wishes} onChange={(w) => setValues((v) => ({ ...v, wishes: w }))} />
           </div>
         </div>
 
-        <div className="md:col-span-2">
-          <label className="text-sm font-medium">Samlet budget (basis fly + hotel)</label>
+        <div className="travel-form-wide travel-form-budget md:col-span-2">
+          <label htmlFor="search-budget" className="text-sm font-medium">Samlet budget (basis fly + hotel)</label>
           <input
+            id="search-budget"
             type="number"
             min={0}
             value={values.budgetBasisFlightHotelDKK}
@@ -238,7 +247,7 @@ export default function SearchForm({
           </div>
         </div>
 
-        <div className="md:col-span-2 flex items-center gap-3 flex-wrap">
+        <div className="travel-form-wide travel-form-submit md:col-span-2 flex items-center gap-3 flex-wrap">
           <button
             type="submit"
             disabled={!hasTravelType || isSearching}
