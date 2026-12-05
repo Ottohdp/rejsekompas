@@ -42,11 +42,9 @@ function providerLink(value: string) {
   return null;
 }
 
-export function ProposalCard({ proposal, label, showPostcard = false, budget }: {
+export function ProposalCard({ proposal, label }: {
   proposal: TripProposal;
   label?: string;
-  showPostcard?: boolean;
-  budget?: number;
 }) {
   const directText = proposal.flight.direct ? "Direkte fly" : "Ikke direkte";
   const isDemo = proposal.isDemo !== false;
@@ -59,13 +57,11 @@ export function ProposalCard({ proposal, label, showPostcard = false, budget }: 
 
   return (
     <article className="travel-card">
-      {showPostcard && (
-        <div className="travel-postcard">
-          <span>REJSEKOMPAS / POSTKORT</span>
-          <p>{proposal.destinationLabel}</p>
-          <small>Illustration · ikke et hotelbillede</small>
-        </div>
-      )}
+      <div className="travel-postcard">
+        <span>REJSEKOMPAS / POSTKORT</span>
+        <p>{proposal.destinationLabel}</p>
+        <small>Illustration · ikke et hotelbillede</small>
+      </div>
       <div className="travel-card-body">
         <div className="travel-card-flags">
           {label && <span>{label}</span>}
@@ -73,7 +69,6 @@ export function ProposalCard({ proposal, label, showPostcard = false, budget }: 
         </div>
         <div className="travel-card-overview">
           <div className="travel-card-title">
-            {!showPostcard && <p>{proposal.destinationLabel}</p>}
             <h3>{proposal.hotel.name}</h3>
             <div className="travel-card-meta">
               <strong>{proposal.hotel.rating.toFixed(1)}/10</strong> · {proposal.hotel.reviewCount} anmeldelser
@@ -89,13 +84,6 @@ export function ProposalCard({ proposal, label, showPostcard = false, budget }: 
             <p>Samlet basispris</p>
           </div>
         </div>
-        {typeof budget === "number" && budget > 0 && (
-          <div className="travel-budget-meter">
-            <meter aria-label={`Basispris i forhold til budget for ${proposal.hotel.name}`} min={0} max={budget} value={proposal.totalBasisDKK} />
-            <small>{formatDKK(budget - proposal.totalBasisDKK)} tilbage af basisbudgettet</small>
-          </div>
-        )}
-
         <details className="travel-details">
           <summary>Se rejsedetaljer</summary>
           <dl className="travel-itinerary">

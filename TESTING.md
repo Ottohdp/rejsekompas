@@ -1,6 +1,16 @@
 # Rejsekompas — testrapport
 
-## Tre layoutforslag på samme søgning
+## Rejsegalleriet er valgt som fast layout
+
+| Kontrol | Resultat |
+|---|---|
+| Chromium, produktionsbuild | Ved 1.440, 920, 390 og 320 px (sidste i mørk tilstand) åbnede appen uden layoutvælger. Samme søgning som nedenfor gav fem markerede demoforslag i galleriet og ingen bookinglinks. |
+| Tilgængelighed og søgning | Tastatur kunne afsende og åbne/lukke detaljerne. Datofelter var brede nok, »Ukendt sted« gav en tydelig tom tilstand, og der var ingen JavaScript-fejl eller vandret scroll. |
+| Regression | 22 enhedstests, 4 API-integrationstests, lint, TypeScript og produktionsbuild bestod. Ingen eksterne rejse-API'er blev brugt. |
+
+---
+
+## Historik: Tre layoutforslag på samme søgning
 
 | Kontrol | Resultat |
 |---|---|
