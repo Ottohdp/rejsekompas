@@ -1,5 +1,16 @@
 # Rejsekompas — testrapport
 
+## Testsuite (nuværende)
+
+| Kommando | Hvad den tester | Kræver |
+|---|---|---|
+| `npm test` | 21 enhedstests (scoring, adaptere, validering, UI) i jsdom | Intet |
+| `npm run test:integration` | E2E: rigtig søgning Gran Canaria → fly + hotel via Trip.com-scraper-kæden (6 tests: status, adaptervalg, priser, bookinglinks, budget) | Trip.com-scraper-containeren kører på `localhost:8000` |
+
+Integrationstesten kører med `vitest.integration.config.ts` (node-miljø, `ENABLE_SCRAPING=true`, 120 s timeout) og er bevidst udeladt af `npm test`, så enhedstests aldrig afhænger af eksterne tjenester. Sidst kørt 2026-12-05: 21/21 + 6/6 grønne, `usedAdapters.flights = "headless-flight-scraper"`, `hotels = "trip-com-hotel-scraper"`, `mock = false`.
+
+---
+
 ## Opfølgning: demo, søgetilstande og prisvalidering
 
 Testet af Hermes i en lokal Chromium-browser mod en separat kopi uden API-nøgler eller scraping (`127.0.0.1:3011`). Der blev ikke foretaget nogen booking.
