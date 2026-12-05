@@ -101,6 +101,12 @@ export function ProposalCard({ proposal, label }: {
               ))}
             </ul>
           )}
+          <p><strong>Basispris for hele gruppen</strong></p>
+          <dl className="travel-extras">
+            <div><dt>Fly i alt</dt><dd>{formatDKK(proposal.flightBasisDKKTotal)}</dd></div>
+            <div><dt>Hotel i alt</dt><dd>{formatDKK(proposal.hotelBasisDKKTotal)}</dd></div>
+          </dl>
+          <p><strong>Tillæg uden for basisprisen</strong></p>
           <dl className="travel-extras">
             {([
               ["Bagage", proposal.bagageDKKTotal], ["Transfer", proposal.transferDKKTotal],

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { scoreAndRankTrip } from "./scoring";
 import { listDestinations, mockFlightOffers, mockHotelOffers } from "./mockOffers";
+import { defaultFormValues } from "@/components/search/defaults";
 import { travelSearchInputSchema } from "./validation";
 
 describe("scoring", () => {
@@ -31,9 +32,21 @@ describe("scoring", () => {
     expect(ranked.proposals.length).toBeGreaterThan(0);
     for (const p of ranked.proposals) {
       expect(p.flight.arriveDate).toBe(p.hotel.checkInDate);
-      expect(p.flight.returnArriveDate).toBe(p.hotel.checkOutDate);
+      expect(p.flight.returnDepartDate).toBe(p.hotel.checkOutDate);
       expect(p.totalBasisDKK).toBeLessThanOrEqual(input.budgetBasisFlightHotelDKK);
     }
+  });
+
+  it("joins check-out to the return flight departure even when it lands the next day", () => {
+    const input = { ...defaultFormValues, budgetBasisFlightHotelDKK: 25000 };
+    const [flight] = mockFlightOffers(input);
+    const hotel = mockHotelOffers(input).find((offer) => offer.destinationId === flight.destinationId)!;
+    const overnight = { ...flight, returnArriveDate: "2027-02-18" };
+    const result = scoreAndRankTrip(input, listDestinations(), [overnight], [hotel]);
+    expect(result.proposals).toHaveLength(1);
+    expect(result.proposals[0].nights).toBe(7);
+    const wrongCheckOut = { ...hotel, checkOutDate: overnight.returnArriveDate };
+    expect(scoreAndRankTrip(input, listDestinations(), [overnight], [wrongCheckOut]).proposals).toHaveLength(0);
   });
 
   it("flex mode generates more date variants than fixed mode", () => {

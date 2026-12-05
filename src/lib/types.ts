@@ -42,6 +42,7 @@ export type TravelSearchInput = {
 
   travelTypes: TravelType[];
   wishes: WishFlags;
+  requireWishes?: boolean;
 
   // travel constraints
   hotelDirectMatchStrict: boolean; // always true in our current UX
@@ -106,6 +107,8 @@ export type TripProposal = {
   nights: number;
 
   // basis price constraint is enforced
+  flightBasisDKKTotal: number;
+  hotelBasisDKKTotal: number;
   totalBasisDKK: number;
 
   // add-ons (unknown if not available)

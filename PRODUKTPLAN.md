@@ -26,6 +26,16 @@ Efter hver stor ændring: automatiseret regressionstest og en lokal browsersøgn
 
 Det relevante flow er destinationsopslag `/mapping` → destinationspriser `/city`; `/hotel` slår ét specifikt hotel op.[3] Projektets tidligere live-test registrerede `Limit reached` på `/city`. Der er ikke bestilt et abonnement eller verificeret nye livepriser i denne runde. At en adapter indlæses, eller at demoen returnerer forslag, beviser ikke, at priserne er live.
 
+## Udførelse i Rejsegalleriet
+
+1. **Søgning og validering.** Afvis umulige datoer, returdato samme dag eller før afrejse, ugyldig lufthavnskode og fleksibilitet uden for 0–7 dage. Vis en konkret besked uden at nulstille formularen.
+2. **Korrekte kombinationer.** Bevar den oprindelige destinationsidentitet. En landesøgning kan bruge alle matchende destinationer som kandidater til top fem. Hotelopholdet starter, når udrejsen lander, og slutter, når hjemflyet afgår. Brede og fleksible søgninger kører på demodata, så en interaktion ikke udløser en serie ubekræftede API-kald. Ældre adaptere er deaktiveret som standard, også når gamle nøgler stadig er sat.
+3. **Priser og krav.** Vis fly og hotel separat for hele gruppen, med tillæg uden for basisprisen. Tilbyd faste krav til afkrydsede ønsker, inkl. højst 800 m til stranden når afstanden er oplyst; som standard bruges ønskerne til rangering.
+4. **Livepilot – kræver adgang og tilladelse.** Begynd med én destinationssøgning og ét fast datopar med en tilladt kilde uden betaling. Test en rigtig returrejse for tre voksne og et helt hotelophold på to værelser. Dokumentér valuta, prisomfang, belægning, kilde, tidspunkt og to links til samme tilbud. Sammenhold resultaterne med det, udbyderne viser, uden at booke. Stop, hvis et nødvendigt endpoint eller et bookinglink kræver betaling, ikke kan verificeres eller ikke kan bruges på de tilladte vilkår.
+5. **Efter livepilot.** Tilføj prisopdatering med kildens udløbstid, og vis om prisen er ændret eller ikke kunne bekræftes. Vis kun faktiske vilkår, afgifter og flytider, når kilden har dem. Tilføj derefter cache, afgrænset søgning for flere datoer/destinationer og kvotestyring med test mod den aftalte gratiskvote. Layout B ændres ikke af datakildevalget.
+
+Ktemia er en kandidat, ikke en aktiv integration. [Kom godt i gang](https://www.ktemia.com/docs/getting-started/) kræver en nøgle; `KTEMIA_API_KEY` mangler i den lokale konfiguration. [Gratisplanen](https://www.ktemia.com/pricing/) dokumenterer 100 kald om måneden, men bookinglinks og viderestilling står under Pro. Bevar demoen, indtil adgang til de nødvendige links på gratisplanen er afklaret og testet.
+
 ## Sources
 
 [1] https://www.booking.com — Booking.com

@@ -1,4 +1,4 @@
-import { listDestinations, addDays, EXTERNAL_DESTINATION_CODES } from "@/lib/mockOffers";
+import { listDestinations, addDays, EXTERNAL_DESTINATION_CODES, offersForDates } from "@/lib/mockOffers";
 import { scoreAndRankTrip } from "@/lib/scoring";
 import { FlightOffer, HotelOffer, TravelSearchInput } from "@/lib/types";
 import { flightManager } from "@/lib/adapters/flight/manager";
@@ -9,42 +9,31 @@ export async function searchTrips(input: TravelSearchInput) {
   const allDestinations = listDestinations();
 
   const query = (input.destinationQuery ?? "").trim().toLowerCase();
-  const providedDestId = input.destinationId ?? null;
-
-  // Resolve destinationId from query if not explicitly provided
-  let destinationId = providedDestId;
-  if (!destinationId && query) {
-    const matched = allDestinations.find((d) =>
-      [d.nameDa, d.nameEn, d.countryDa, d.countryEn].some((x) =>
-        x.toLowerCase().includes(query)
-      )
-    );
-    if (matched) destinationId = matched.id;
-  }
-
-  const destinationCandidates = allDestinations.filter((d) => {
-    const matchId = destinationId ? d.id === destinationId : true;
-    const matchQuery = query
-      ? [d.nameDa, d.nameEn, d.countryDa, d.countryEn].some((x) =>
-          x.toLowerCase().includes(query)
-        )
-      : true;
-    return matchId && matchQuery;
-  });
-
+  const destinationCandidates = allDestinations.filter((destination) =>
+    (!input.destinationId || destination.id === input.destinationId) &&
+    (!query || [destination.nameDa, destination.nameEn, destination.countryDa, destination.countryEn]
+      .some((value) => value.toLowerCase().includes(query)))
+  );
+  const matchedDest = destinationCandidates.length === 1 ? destinationCandidates[0] : undefined;
   const flexDays = input.flexDays ?? 0;
+  // A unique country or partial match is still broad unless the user selected it.
+  const tryProviders = env.enableExperimentalTravelApis && input.dateMode === "fixed" && matchedDest !== undefined && (
+    input.destinationId === matchedDest.id ||
+    query === matchedDest.nameDa.toLowerCase() ||
+    query === matchedDest.nameEn.toLowerCase()
+  );
+  const extCodes = matchedDest && EXTERNAL_DESTINATION_CODES[matchedDest.id];
+  const flightDestCode = extCodes?.flight;
+  const hotelDestCode = extCodes?.hotel;
 
-  // Resolve external codes for this destination (used by external adapters)
-  const extCodes = destinationId ? EXTERNAL_DESTINATION_CODES[destinationId] : undefined;
-  const flightDestCode = extCodes?.flight ?? undefined;
-  const hotelDestCode = extCodes?.hotel ?? undefined;
-
-  // Human destination name for adapters that resolve by name rather than by
-  // destination code (Makcorps /mapping needs a name to find its city id).
-  const matchedDest = destinationId
-    ? allDestinations.find((d) => d.id === destinationId)
-    : undefined;
-  const destinationName = matchedDest?.nameEn ?? (input.destinationQuery?.trim() || null);
+  function normalizeProviderIds<T extends { destinationId: string }>(offers: T[], externalId?: string): T[] {
+    if (!matchedDest) return [];
+    return offers.flatMap((offer) => {
+      if (offer.destinationId === matchedDest.id) return [offer];
+      if (externalId && offer.destinationId === externalId) return [{ ...offer, destinationId: matchedDest.id }];
+      return [];
+    });
+  }
 
   // Build all candidate date pairs (fixed: 1 pair; flex: ±flexDays)
   const datePairs: Array<{ depart: string; return: string }> = [];
@@ -69,34 +58,39 @@ export async function searchTrips(input: TravelSearchInput) {
   const demoHotelIds = new Set<string>();
   let flightSource = "mock";
   let hotelSource = "mock";
-  let flightError: string | undefined;
-  let hotelError: string | undefined;
 
-  for (const pair of datePairs) {
+  for (const pair of destinationCandidates.length > 0 ? datePairs : []) {
+    if (!tryProviders) {
+      const demo = offersForDates(pair.depart, pair.return, input.fromAirportCode, destinationCandidates.map(({ id }) => id));
+      allFlights.push(...demo.flights);
+      allHotels.push(...demo.hotels);
+      for (const offer of demo.flights) demoFlightIds.add(offer.id);
+      for (const offer of demo.hotels) demoHotelIds.add(offer.id);
+      continue;
+    }
+
     const flightResult = await flightManager.searchFlights({
       fromAirportCode: input.fromAirportCode,
       departDate: pair.depart,
       returnDate: pair.return,
       destinationId: flightDestCode,
     });
-    allFlights.push(...flightResult.items);
+    allFlights.push(...(flightResult.usedMock ? flightResult.items : normalizeProviderIds(flightResult.items, flightDestCode)));
     if (flightResult.usedMock) for (const offer of flightResult.items) demoFlightIds.add(offer.id);
     if (flightResult.items.length > 0 && flightSource === "mock") {
       flightSource = flightResult.adapter;
-      flightError = flightResult.error;
     }
 
     const hotelResult = await hotelManager.searchHotels({
       destinationId: hotelDestCode,
-      destinationName,
+      destinationName: matchedDest.nameEn,
       checkInDate: pair.depart,
       checkOutDate: pair.return,
     });
-    allHotels.push(...hotelResult.items);
+    allHotels.push(...(hotelResult.usedMock ? hotelResult.items : normalizeProviderIds(hotelResult.items, hotelDestCode)));
     if (hotelResult.usedMock) for (const offer of hotelResult.items) demoHotelIds.add(offer.id);
     if (hotelResult.items.length > 0 && hotelSource === "mock") {
       hotelSource = hotelResult.adapter;
-      hotelError = hotelResult.error;
     }
   }
 
@@ -117,20 +111,11 @@ export async function searchTrips(input: TravelSearchInput) {
 
   const usedMock = flightSource === "mock" && hotelSource === "mock";
 
-  // Adapters can use external destination codes. Scoring joins flights and hotels
-  // on destinationId and looks destinations up by their internal id.
-  const normalizeDestinationIds = <T extends { destinationId?: string | null }>(
-    offers: T[]
-  ): T[] =>
-    destinationId
-      ? offers.map((o) => ({ ...o, destinationId }))
-      : offers;
-
   const ranked = scoreAndRankTrip(
     input,
     destinationCandidates,
-    normalizeDestinationIds(uniqueFlights),
-    normalizeDestinationIds(uniqueHotels),
+    uniqueFlights,
+    uniqueHotels,
     { usedMock }
   );
 
@@ -148,20 +133,18 @@ export async function searchTrips(input: TravelSearchInput) {
       hotels: hotelSource,
       scraping: false,
       mock: usedMock,
-      flightError,
-      hotelError,
       // Which adapters were attempted (in priority order)
-      adaptersAttempted: [
+      adaptersAttempted: tryProviders ? [
         ...(env.aviationStackKey ? ["aviationstack"] : []),
         ...(env.flightApiKey ? ["flightapi"] : []),
         "mock",
-      ].filter((v, i, a) => a.indexOf(v) === i),
-      hotelAdaptersAttempted: [
+      ] : ["mock"],
+      hotelAdaptersAttempted: tryProviders ? [
         ...(env.stayApiKey ? ["stayapi"] : []),
         ...(env.hotelbedsKey ? ["hotelbeds"] : []),
         ...(env.makcorpsKey ? ["makcorps"] : []),
         "mock",
-      ].filter((v, i, a) => a.indexOf(v) === i),
+      ] : ["mock"],
     },
   };
 }

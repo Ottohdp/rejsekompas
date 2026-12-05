@@ -19,6 +19,17 @@ it("invites the user to retry when the API fails", async () => {
   expect((await screen.findByRole("alert")).textContent).toMatch(/prøv igen/i);
 });
 
+it("keeps the form and explains which search date needs correcting", async () => {
+  const message = "Returdatoen skal være efter afrejsedatoen.";
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ status: "error", error: message }, { status: 400 })));
+  const { container } = render(<HomePage />);
+  const field = screen.getByLabelText("Returdato") as HTMLInputElement;
+  fireEvent.change(field, { target: { value: "2027-02-09" } });
+  fireEvent.submit(container.querySelector("form")!);
+  expect((await screen.findByRole("alert")).textContent).toBe(message);
+  expect(field.value).toBe("2027-02-09");
+});
+
 it("distinguishes no matches from an API failure", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ status: "data_utilgængelig", proposals: [] })));
   const { container } = render(<HomePage />);

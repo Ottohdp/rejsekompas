@@ -13,7 +13,7 @@ npm run dev -- --port 3001
 
 Åbn [localhost:3001](http://localhost:3001), og søg fx efter Gran Canaria med standarddatoerne. Rejseforslag vises i rejsegalleriet med illustrative postkort og udfoldelige detaljer. Demoen kræver ingen API-nøgler. Hvis porten allerede bruges, vælg en anden med `--port`.
 
-Kilder kan konfigureres server-side via en lokal `.env.local` (se `.env.example`). Aktivér kun kilder, hvor du har adgang og tilladelse. Makcorps' destinationspriser er ikke verificeret på gratisplanen; demotilbud er ikke en erstatning for livepriser. Den eksperimentelle Trip.com-scraper bruges ikke længere af appen. Gamle værdier for `ENABLE_SCRAPING` og `TRIP_COM_SCRAPER_URL` kan fjernes fra `.env.local`.
+Eksterne adaptere er slået fra som standard, også hvis der står gamle nøgler i `.env.local`. `ENABLE_EXPERIMENTAL_TRAVEL_APIS=true` er kun til en afgrænset test af eksisterende adaptere efter verificering af adgang, datakvalitet og omkostning. Appen bruger fortsat kun demodata ved fleksible datoer eller flere mulige destinationer. Makcorps' destinationspriser er ikke verificeret på gratisplanen. Den eksperimentelle Trip.com-scraper bruges ikke længere af appen. Gamle værdier for `ENABLE_SCRAPING` og `TRIP_COM_SCRAPER_URL` kan fjernes fra `.env.local`.
 
 ## Kontrol og videre udvikling
 

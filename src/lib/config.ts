@@ -13,6 +13,8 @@ export type EnvConfig = {
   hotelbedsSecret?: string;
   makcorpsKey?: string;        // https://makcorps.com/ (hotel price comparison)
 
+  enableExperimentalTravelApis: boolean;
+
   // Cache
   cacheTtlSeconds: number;     // default 300 (5 min)
 };
@@ -31,6 +33,7 @@ export function loadEnv(): EnvConfig {
     hotelbedsKey: process.env.HOTELBEDS_KEY ?? undefined,
     hotelbedsSecret: process.env.HOTELBEDS_SECRET ?? undefined,
     makcorpsKey: makcorpsKey ?? undefined,
+    enableExperimentalTravelApis: getEnv("ENABLE_EXPERIMENTAL_TRAVEL_APIS", "false") === "true",
     cacheTtlSeconds: Number(getEnv("CACHE_TTL_SECONDS", "300")),
   };
 }

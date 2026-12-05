@@ -1,5 +1,18 @@
 # Rejsekompas — testrapport
 
+## Søgning, matchning og prisopdeling
+
+| Kontrol | Resultat |
+|---|---|
+| Reproduktion | Før rettelsen gav Tenerife et fly-ID fra Gran Canaria, landesøgningen afgrænsede Spanien til én destination, og et hjemfly, der landede næste dag, blev ikke matchet med korrekt hotelophold. De målrettede tests fejlede først og bestod efter rettelsen. |
+| API og leverandører | 26 integrationstests bestod. Dækker bl.a. datoer og format, fleksibilitet, destinationer, faste krav og nul eksterne kald med gamle konfigurationsnøgler. En regressionstest reproducerede, at `Portugal` og præfikset `Lissa` udløste kald til de simulerede adaptere ved forsøgstilvalg. Efter rettelsen sendte brede og fleksible søgninger ingen adapterkald; kun fast dato med præcist navn eller valgt destinations-ID kan bruge forsøgsadapterne. Ingen rigtige udbyderkald. |
+| Rejsegalleri i Chromium | Dansk Chromium ved 1.440, 390 og 320 px (sidste i mørk tilstand). Gran Canaria, 3 voksne og 2 værelser med pool, direkte fly og strand som faste krav gav 4 demoforslag. Prisopdelingen matchede basisprisen for gruppen. Forkert returdato viste præcis fejl og bevarede input; ukendt sted gav en tom resultatliste. Ingen bookinglinks eller JavaScript-fejl. |
+| Projektchecks | 25 enhedstests, lint, TypeScript og produktionsbuild bestod. Produktionsbuild og browser blev kørt fra en separat kopi uden `.env.local`; den eksisterende demo på port 3001 blev ikke stoppet. |
+
+Livepriser, bookinglinks til aktuelle tilbud og udbydervilkår er ikke verificeret. Se livepilotens kriterier i `PRODUKTPLAN.md`.
+
+---
+
 ## Rejsegalleriet er valgt som fast layout
 
 | Kontrol | Resultat |

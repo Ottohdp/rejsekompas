@@ -8,7 +8,8 @@ import { TripProposal } from "@/lib/types";
 import "./travel-layouts.css";
 
 type SearchState =
-  | { kind: "idle" | "loading" | "empty" | "error" | "invalid" }
+  | { kind: "idle" | "loading" | "empty" | "error" }
+  | { kind: "invalid"; message: string }
   | { kind: "results"; proposals: TripProposal[] };
 
 export default function HomePage() {
@@ -24,7 +25,10 @@ export default function HomePage() {
         body: JSON.stringify(values),
       });
       if (res.status === 400) {
-        setSearch({ kind: "invalid" });
+        const data = await res.json().catch(() => null);
+        const message = typeof data?.error === "string" && data.error.length > 0
+          ? data.error : "Tjek dine søgevalg, og prøv igen.";
+        setSearch({ kind: "invalid", message });
         return;
       }
       if (!res.ok) throw new Error("Search failed");
@@ -52,8 +56,10 @@ export default function HomePage() {
           <section className="travel-results" aria-label="Søgeresultater">
             <p role="status" className="travel-status">
               {search.kind === "loading" && "Søger efter fly og hoteller …"}
-              {search.kind === "empty" && "Ingen forslag matcher din søgning. Prøv en anden destination, andre datoer eller et højere budget."}
-              {search.kind === "results" && `Viser ${search.proposals.length} forslag.`}
+              {search.kind === "empty" && "Ingen forslag matcher din søgning. Prøv en anden destination, andre datoer, et højere budget eller færre faste krav."}
+              {search.kind === "results" && (search.proposals.every((p) => p.isDemo !== false)
+                ? `Viser ${search.proposals.length} demoforslag, som ikke kan bookes.`
+                : `Viser ${search.proposals.length} forslag.`)}
             </p>
             {search.kind === "idle" && (
               <div className="travel-idle">
@@ -63,7 +69,7 @@ export default function HomePage() {
               </div>
             )}
             {search.kind === "error" && <p role="alert" className="travel-alert">Søgningen kunne ikke gennemføres. Prøv igen om lidt.</p>}
-            {search.kind === "invalid" && <p role="alert" className="travel-alert">Tjek afrejselufthavn, datoer, antal rejsende og budget, og søg igen.</p>}
+            {search.kind === "invalid" && <p role="alert" className="travel-alert">{search.message}</p>}
             {search.kind === "results" && <ProposalsList proposals={search.proposals} />}
           </section>
         </div>

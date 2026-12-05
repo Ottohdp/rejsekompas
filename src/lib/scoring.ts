@@ -8,6 +8,8 @@ export type RankedResult = {
   };
 };
 
+const NEAR_BEACH_KM = 0.8;
+
 function clamp01(n: number) {
   return Math.max(0, Math.min(1, n));
 }
@@ -79,13 +81,21 @@ export function scoreAndRankTrip(
 
   for (const f of flights) {
     for (const h of hotels.filter((x) => x.destinationId === f.destinationId)) {
-      const nights = diffNights(f.arriveDate, f.returnArriveDate);
-      if (h.checkInDate !== f.arriveDate || h.checkOutDate !== f.returnArriveDate) {
+      if (h.checkInDate !== f.arriveDate || h.checkOutDate !== f.returnDepartDate) {
         continue;
       }
+      const nights = diffNights(h.checkInDate, h.checkOutDate);
+      if (!Number.isFinite(nights) || nights < 1) continue;
 
-      const totalBasisDKK = f.priceBasisDKKPerAdult * input.travelersAdults +
-        h.priceBasisDKKPerRoom * input.rooms;
+      if (input.requireWishes && (
+        (input.wishes.pool && h.pool !== true) ||
+        (input.wishes.directFlight && f.direct !== true) ||
+        (input.wishes.nearBeach && !(h.beachDistanceKm != null && h.beachDistanceKm >= 0 && h.beachDistanceKm <= NEAR_BEACH_KM))
+      )) continue;
+
+      const flightBasisDKKTotal = f.priceBasisDKKPerAdult * input.travelersAdults;
+      const hotelBasisDKKTotal = h.priceBasisDKKPerRoom * input.rooms;
+      const totalBasisDKK = flightBasisDKKTotal + hotelBasisDKKTotal;
 
       if (totalBasisDKK > input.budgetBasisFlightHotelDKK + 0.0001) continue;
 
@@ -123,7 +133,7 @@ export function scoreAndRankTrip(
       const nearBeachScore = (() => {
         if (!input.wishes.nearBeach) return h.beachDistanceKm != null ? 0.3 : 0;
         if (h.beachDistanceKm == null) return 0;
-        if (h.beachDistanceKm <= 0.8) return 1;
+        if (h.beachDistanceKm <= NEAR_BEACH_KM) return 1;
         if (h.beachDistanceKm <= 2.0) return 0.6;
         if (h.beachDistanceKm <= 3.5) return 0.25;
         return 0;
@@ -160,6 +170,8 @@ export function scoreAndRankTrip(
         flight: f,
         hotel: h,
         nights,
+        flightBasisDKKTotal,
+        hotelBasisDKKTotal,
         totalBasisDKK,
         bagageDKKTotal: f.bagageDKK ?? null,
         transferDKKTotal: f.transferDKK ?? null,

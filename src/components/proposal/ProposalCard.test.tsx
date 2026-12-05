@@ -4,6 +4,7 @@ import { ProposalCard } from "./ProposalCard";
 import { defaultFormValues } from "@/components/search/defaults";
 import { listDestinations, offersForDates } from "@/lib/mockOffers";
 import { scoreAndRankTrip } from "@/lib/scoring";
+import { formatDKK } from "@/lib/format";
 
 const input = defaultFormValues;
 const { flights, hotels } = offersForDates(input.departureDate, input.returnDate, "CPH");
@@ -20,6 +21,13 @@ it("labels demo results and hides every booking action even with plausible links
   expect(screen.getByText(/ikke bookbart/i)).toBeTruthy();
   expect(screen.queryAllByRole("link")).toHaveLength(0);
   expect(screen.queryByRole("button", { name: /book nu/i })).toBeNull();
+});
+
+it("presents separate whole-party flight and hotel basis prices", () => {
+  const { container } = render(<ProposalCard proposal={proposal} />);
+  container.querySelector("details")!.open = true;
+  expect(screen.getByText("Fly i alt").nextElementSibling?.textContent).toBe(formatDKK(proposal.flight.priceBasisDKKPerAdult * input.travelersAdults));
+  expect(screen.getByText("Hotel i alt").nextElementSibling?.textContent).toBe(formatDKK(proposal.hotel.priceBasisDKKPerRoom * input.rooms));
 });
 
 it("shows separate provider links for a non-demo result", () => {

@@ -176,7 +176,7 @@ export default function SearchForm({
           </div>
           <div className={`text-xs text-muted-foreground mt-1 ${values.dateMode === "flex" ? "text-foreground" : "opacity-50"}`}>
             {values.dateMode === "flex"
-              ? `Søger datoer ${values.flexDays ?? 3} dage før/efter dine valgte datoer.`
+              ? `Tester ±${values.flexDays ?? 3} dage med demodata.`
               : "Søger kun de præcist valgte datoer."}
           </div>
         </div>
@@ -229,6 +229,19 @@ export default function SearchForm({
           <label className="text-sm font-medium">Ønsker</label>
           <div className="mt-2">
             <WishesPanel wishes={values.wishes} onChange={(w) => setValues((v) => ({ ...v, wishes: w }))} />
+            <label className="mt-3 flex items-start gap-3 text-sm font-medium cursor-pointer">
+              <input
+                className="mt-1"
+                type="checkbox"
+                checked={values.requireWishes ?? false}
+                aria-describedby="strict-wishes-help"
+                onChange={(e) => setValues((v) => ({ ...v, requireWishes: e.target.checked }))}
+              />
+              Gør afkrydsede ønsker til faste krav
+            </label>
+            <p id="strict-wishes-help" className="mt-1 text-xs text-muted-foreground">
+              Ved fast strandkrav vises kun hoteller højst 800 m fra stranden, og kun når afstanden er oplyst.
+            </p>
           </div>
         </div>
 
