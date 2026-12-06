@@ -15,7 +15,6 @@ type SearchState =
 export default function HomePage() {
   const [search, setSearch] = useState<SearchState>({ kind: "idle" });
 
-
   async function submit(values: SearchFormValues) {
     if (search.kind === "loading") return;
     setSearch({ kind: "loading" });
@@ -46,14 +45,23 @@ export default function HomePage() {
 
   return (
     <main className="travel-app">
-      <div className="travel-shell">
-        <header className="travel-header">
-          <h1><svg aria-hidden="true" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor"/><path fill="currentColor" d="M29 7 22 23 10 32l7-16z"/></svg>Rejsekompas</h1>
-          <nav aria-label="På denne side"><a href="#atlas">Rejseatlas</a><a href="#soegning">Din søgning ↘</a></nav>
-        </header>
-        <div className="travel-workspace">
+      <div className="solkyst">
+        <div className="travel-shell">
+          <header className="travel-header">
+            <span className="travel-brand">
+              <svg aria-hidden="true" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14.5" fill="none" stroke="currentColor"/><path fill="currentColor" d="m24 7-5 12-10 8 4-13Z"/></svg>
+              Rejsekompas
+            </span>
+            <span className="travel-eyebrow">Fly + hotel</span>
+          </header>
+          <div className="solkyst-intro">
+            <p className="travel-eyebrow">Rejseplanlægger</p>
+            <h1>Find din <em>næste rejse.</em></h1>
+            <p>Sæt en dato og et budget, og find fly og hotel til din næste tur.</p>
+          </div>
+          <div className="solkyst-art" aria-hidden="true" />
           <SearchForm onSubmit={submit} isSearching={search.kind === "loading"} />
-          <section className="travel-results" aria-label="Søgeresultater">
+          <div className="solkyst-feedback">
             <p role="status" className="travel-status">
               {search.kind === "loading" && "Søger efter fly og hoteller …"}
               {search.kind === "empty" && "Ingen forslag matcher din søgning. Prøv en anden destination, andre datoer, et højere budget eller færre faste krav."}
@@ -63,10 +71,15 @@ export default function HomePage() {
             </p>
             {search.kind === "error" && <p role="alert" className="travel-alert">Søgningen kunne ikke gennemføres. Prøv igen om lidt.</p>}
             {search.kind === "invalid" && <p role="alert" className="travel-alert">{search.message}</p>}
-            {search.kind === "results" && <ProposalsList proposals={search.proposals} budget={search.budget} />}
-          </section>
+            {search.kind === "results" && <a href="#rejseforslag">Se rejseforslag <span aria-hidden="true">↓</span></a>}
+          </div>
         </div>
       </div>
+      {search.kind === "results" && (
+        <section id="rejseforslag" className="travel-shell travel-results" aria-label="Søgeresultater">
+          <ProposalsList proposals={search.proposals} budget={search.budget} />
+        </section>
+      )}
     </main>
   );
 }

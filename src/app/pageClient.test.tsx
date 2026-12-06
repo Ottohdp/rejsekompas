@@ -12,19 +12,12 @@ it("does not show an error or zero results before a visitor searches", () => {
   expect(screen.queryAllByText(/data utilgængelige|viser 0 forslag/i)).toHaveLength(0);
 });
 
-it("lets visitors browse atlas leaves without changing the search until they choose one", () => {
-  const fetchSearch = vi.fn();
-  vi.stubGlobal("fetch", fetchSearch);
+it("presents the direct search without a destination atlas", () => {
   render(<HomePage />);
-  const query = screen.getByPlaceholderText("fx Gran Canaria") as HTMLInputElement;
-  const budget = screen.getByLabelText(/samlet budget/i) as HTMLInputElement;
-  fireEvent.change(budget, { target: { value: "12000" } });
-  fireEvent.click(screen.getByRole("button", { name: /blad.*Lissabon/i }));
-  expect(query.value).toBe("");
-  fireEvent.click(screen.getByRole("button", { name: "Vælg Lissabon" }));
-  expect(query.value).toBe("Lissabon");
-  expect(budget.value).toBe("12000");
-  expect(fetchSearch).not.toHaveBeenCalled();
+  expect(screen.queryByRole("region", { name: "Rejseatlas" })).toBeNull();
+  expect(screen.getByRole("heading", { level: 1, name: "Find din næste rejse." })).toBeTruthy();
+  expect(screen.getByLabelText(/destination/i)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Søg rejser" })).toBeTruthy();
 });
 
 it("keeps focus in the destination when a pending search finishes during editing", async () => {
