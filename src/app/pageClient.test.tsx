@@ -12,6 +12,34 @@ it("does not show an error or zero results before a visitor searches", () => {
   expect(screen.queryAllByText(/data utilgængelige|viser 0 forslag/i)).toHaveLength(0);
 });
 
+it("lets visitors browse atlas leaves without changing the search until they choose one", () => {
+  const fetchSearch = vi.fn();
+  vi.stubGlobal("fetch", fetchSearch);
+  render(<HomePage />);
+  const query = screen.getByPlaceholderText("fx Gran Canaria") as HTMLInputElement;
+  const budget = screen.getByLabelText(/samlet budget/i) as HTMLInputElement;
+  fireEvent.change(budget, { target: { value: "12000" } });
+  fireEvent.click(screen.getByRole("button", { name: /blad.*Lissabon/i }));
+  expect(query.value).toBe("");
+  fireEvent.click(screen.getByRole("button", { name: "Vælg Lissabon" }));
+  expect(query.value).toBe("Lissabon");
+  expect(budget.value).toBe("12000");
+  expect(fetchSearch).not.toHaveBeenCalled();
+});
+
+it("keeps focus in the destination when a pending search finishes during editing", async () => {
+  let finish!: (response: Response) => void;
+  vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { finish = resolve; })));
+  const { container } = render(<HomePage />);
+  fireEvent.submit(container.querySelector("form")!);
+  const field = screen.getByPlaceholderText("fx Gran Canaria");
+  field.focus();
+  fireEvent.change(field, { target: { value: "Lissabon" } });
+  finish(Response.json({ status: "ok", proposals: [] }));
+  await screen.findByText(/ingen forslag matcher/i);
+  expect(document.activeElement).toBe(field);
+});
+
 it("invites the user to retry when the API fails", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 503 })));
   const { container } = render(<HomePage />);
@@ -58,6 +86,8 @@ it("opens directly into the gallery workflow and keeps the ranked search results
   const cards = screen.getAllByRole("article");
   expect(cards).toHaveLength(2);
   expect(cards[0].textContent).toContain("Hotel Høj");
+  expect(cards[0].textContent).toMatch(/6.000,00.*tilbage af basisbudgettet/);
+  expect(cards[1].textContent).toMatch(/9.000,00.*tilbage af basisbudgettet/);
   expect(screen.getAllByText(/ikke et hotelbillede/i)).toHaveLength(2);
   expect(screen.getAllByText(/ikke bookbart/i)).toHaveLength(2);
   expect(screen.queryAllByRole("link", { name: /hos udbyderen/i })).toHaveLength(0);

@@ -10,10 +10,11 @@ import "./travel-layouts.css";
 type SearchState =
   | { kind: "idle" | "loading" | "empty" | "error" }
   | { kind: "invalid"; message: string }
-  | { kind: "results"; proposals: TripProposal[] };
+  | { kind: "results"; proposals: TripProposal[]; budget: number };
 
 export default function HomePage() {
   const [search, setSearch] = useState<SearchState>({ kind: "idle" });
+
 
   async function submit(values: SearchFormValues) {
     if (search.kind === "loading") return;
@@ -36,7 +37,7 @@ export default function HomePage() {
       if (!Array.isArray(data.proposals)) throw new Error("Invalid search response");
       if (data.status !== "ok" && data.status !== "data_utilgængelig") throw new Error("Invalid search status");
       setSearch(data.proposals.length > 0
-        ? { kind: "results", proposals: data.proposals }
+        ? { kind: "results", proposals: data.proposals, budget: values.budgetBasisFlightHotelDKK }
         : { kind: "empty" });
     } catch {
       setSearch({ kind: "error" });
@@ -47,9 +48,8 @@ export default function HomePage() {
     <main className="travel-app">
       <div className="travel-shell">
         <header className="travel-header">
-          <p className="travel-eyebrow">FLY + HOTEL · REJSEPLANLÆGGER</p>
-          <h1>Rejsekompas</h1>
-          <p>Find en rejse, der passer til dine ønsker og dit budget.</p>
+          <h1><svg aria-hidden="true" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor"/><path fill="currentColor" d="M29 7 22 23 10 32l7-16z"/></svg>Rejsekompas</h1>
+          <nav aria-label="På denne side"><a href="#atlas">Rejseatlas</a><a href="#soegning">Din søgning ↘</a></nav>
         </header>
         <div className="travel-workspace">
           <SearchForm onSubmit={submit} isSearching={search.kind === "loading"} />
@@ -61,16 +61,9 @@ export default function HomePage() {
                 ? `Viser ${search.proposals.length} demoforslag, som ikke kan bookes.`
                 : `Viser ${search.proposals.length} forslag.`)}
             </p>
-            {search.kind === "idle" && (
-              <div className="travel-idle">
-                <p className="travel-eyebrow">DINE REJSEFORSLAG</p>
-                <h2>Hvor vil du hen?</h2>
-                <p>Vælg datoer og budget, og søg efter fly og hotel. Prøv f.eks. Gran Canaria.</p>
-              </div>
-            )}
             {search.kind === "error" && <p role="alert" className="travel-alert">Søgningen kunne ikke gennemføres. Prøv igen om lidt.</p>}
             {search.kind === "invalid" && <p role="alert" className="travel-alert">{search.message}</p>}
-            {search.kind === "results" && <ProposalsList proposals={search.proposals} />}
+            {search.kind === "results" && <ProposalsList proposals={search.proposals} budget={search.budget} />}
           </section>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { atlasLeaves } from "@/components/atlas/leaves";
 import { TripProposal } from "@/lib/types";
 import { formatDateShortDa, formatDKK } from "@/lib/format";
 
@@ -42,10 +43,12 @@ function providerLink(value: string) {
   return null;
 }
 
-export function ProposalCard({ proposal, label }: {
+export function ProposalCard({ proposal, label, budget }: {
+  budget?: number;
   proposal: TripProposal;
   label?: string;
 }) {
+  const leaf = atlasLeaves.find((entry) => entry.id === proposal.destinationId);
   const directText = proposal.flight.direct ? "Direkte fly" : "Ikke direkte";
   const isDemo = proposal.isDemo !== false;
   const links = isDemo
@@ -57,7 +60,7 @@ export function ProposalCard({ proposal, label }: {
 
   return (
     <article className="travel-card">
-      <div className="travel-postcard">
+      <div className="travel-postcard" style={leaf ? { backgroundImage: `url(/atlas/${leaf.slug}.svg)` } : undefined}>
         <span>REJSEKOMPAS / POSTKORT</span>
         <p>{proposal.destinationLabel}</p>
         <small>Illustration · ikke et hotelbillede</small>
@@ -84,6 +87,9 @@ export function ProposalCard({ proposal, label }: {
             <p>Samlet basispris</p>
           </div>
         </div>
+        {budget !== undefined && (
+          <p className="travel-balance"><strong>{formatDKK(Math.abs(budget - proposal.totalBasisDKK))}</strong> {budget >= proposal.totalBasisDKK ? "tilbage af basisbudgettet" : "over basisbudgettet"} · før tillæg</p>
+        )}
         <details className="travel-details">
           <summary>Se rejsedetaljer</summary>
           <dl className="travel-itinerary">

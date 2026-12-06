@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { DestinationAtlas } from "@/components/atlas/DestinationAtlas";
 import { TravelType } from "@/lib/types";
 import { defaultFormValues } from "@/components/search/defaults";
 import { WishesPanel } from "@/components/search/WishesPanel";
@@ -43,7 +44,12 @@ export default function SearchForm({
   }, [lang]);
 
   return (
-    <div className="travel-search border border-border rounded-2xl p-5 bg-card">
+    <>
+    <DestinationAtlas onChoose={(name) => {
+      setValues((v) => ({ ...v, destinationQuery: name, destinationId: undefined }));
+      document.getElementById("destination")?.focus();
+    }} />
+    <div id="soegning" className="travel-search border border-border rounded-2xl p-5 bg-card">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h2 className="text-xl font-bold">{title}</h2>
@@ -139,112 +145,117 @@ export default function SearchForm({
           />
         </div>
 
-        <div className="travel-form-wide travel-form-dates md:col-span-2">
-          <label className="text-sm font-medium">Datoer</label>
-          <div className="flex flex-wrap gap-3 items-center mt-2">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="radio"
-                name="dateMode"
-                value="fixed"
-                checked={values.dateMode === "fixed"}
-                onChange={() => setValues((v) => ({ ...v, dateMode: "fixed", flexDays: 0 }))}
-              />
-              <span className="text-sm font-medium">Faste datoer</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="radio"
-                name="dateMode"
-                value="flex"
-                checked={values.dateMode === "flex"}
-                onChange={() => setValues((v) => ({ ...v, dateMode: "flex", flexDays: 3 }))}
-              />
-              <span className="text-sm font-medium">Fleksibel ±</span>
-            </label>
-            <input
-              type="number"
-              min={0}
-              max={7}
-              aria-label="Antal fleksible dage"
-              value={values.flexDays ?? 3}
-              disabled={values.dateMode !== "flex"}
-              onChange={(e) => setValues((v) => ({ ...v, flexDays: Number(e.target.value) }))}
-              className="w-16 border border-border rounded-lg px-3 py-2 bg-background disabled:opacity-50"
-            />
-            <span className="text-xs text-muted-foreground">{values.dateMode === "flex" ? "dage" : ""}</span>
-          </div>
-          <div className={`text-xs text-muted-foreground mt-1 ${values.dateMode === "flex" ? "text-foreground" : "opacity-50"}`}>
-            {values.dateMode === "flex"
-              ? `Tester ±${values.flexDays ?? 3} dage med demodata.`
-              : "Søger kun de præcist valgte datoer."}
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="adults" className="text-sm font-medium">Antal voksne</label>
-          <input
-            id="adults"
-            type="number"
-            min={1}
-            max={9}
-            value={values.travelersAdults}
-            onChange={(e) => setValues((v) => ({ ...v, travelersAdults: Number(e.target.value) }))}
-            className="mt-1 w-full border border-border rounded-lg px-3 py-2 bg-background"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="rooms" className="text-sm font-medium">Antal værelser</label>
-          <input
-            id="rooms"
-            type="number"
-            min={1}
-            max={9}
-            value={values.rooms}
-            onChange={(e) => setValues((v) => ({ ...v, rooms: Number(e.target.value) }))}
-            className="mt-1 w-full border border-border rounded-lg px-3 py-2 bg-background"
-          />
-        </div>
-
-        <div className="travel-form-wide travel-form-types md:col-span-2">
-          <label className="text-sm font-medium">Rejsetype</label>
-          <TravelTypeChips
-            value={values.travelTypes as unknown as string[]}
-            onChange={(next) => {
-              const asTypes = next.filter((t): t is TravelType =>
-                (['Strand/sol','City break','All-inclusive','Familie','Romantik'] as TravelType[]).includes(t as TravelType)
-              );
-              setValues((v) => ({ ...v, travelTypes: asTypes.slice(0, 5) }));
-            }}
-          />
-          {!hasTravelType && (
-            <div className="text-xs text-destructive mt-1">
-              Vælg mindst én rejsetype.
+        <details className="travel-advanced travel-form-wide">
+          <summary>Rejsende, fleksible datoer og ønsker</summary>
+          <div className="travel-options">
+            <div className="travel-form-wide travel-form-dates md:col-span-2">
+              <label className="text-sm font-medium">Datoer</label>
+              <div className="flex flex-wrap gap-3 items-center mt-2">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="radio"
+                    name="dateMode"
+                    value="fixed"
+                    checked={values.dateMode === "fixed"}
+                    onChange={() => setValues((v) => ({ ...v, dateMode: "fixed", flexDays: 0 }))}
+                  />
+                  <span className="text-sm font-medium">Faste datoer</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="radio"
+                    name="dateMode"
+                    value="flex"
+                    checked={values.dateMode === "flex"}
+                    onChange={() => setValues((v) => ({ ...v, dateMode: "flex", flexDays: 3 }))}
+                  />
+                  <span className="text-sm font-medium">Fleksibel ±</span>
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={7}
+                  aria-label="Antal fleksible dage"
+                  value={values.flexDays ?? 3}
+                  disabled={values.dateMode !== "flex"}
+                  onChange={(e) => setValues((v) => ({ ...v, flexDays: Number(e.target.value) }))}
+                  className="w-16 border border-border rounded-lg px-3 py-2 bg-background disabled:opacity-50"
+                />
+                <span className="text-xs text-muted-foreground">{values.dateMode === "flex" ? "dage" : ""}</span>
+              </div>
+              <div className={`text-xs text-muted-foreground mt-1 ${values.dateMode === "flex" ? "text-foreground" : "opacity-50"}`}>
+                {values.dateMode === "flex"
+                  ? `Tester ±${values.flexDays ?? 3} dage med demodata.`
+                  : "Søger kun de præcist valgte datoer."}
+              </div>
             </div>
-          )}
-        </div>
 
-        <div className="travel-form-wide travel-form-wishes md:col-span-2">
-          <label className="text-sm font-medium">Ønsker</label>
-          <div className="mt-2">
-            <WishesPanel wishes={values.wishes} onChange={(w) => setValues((v) => ({ ...v, wishes: w }))} />
-            <label className="mt-3 flex items-start gap-3 text-sm font-medium cursor-pointer">
+            <div>
+              <label htmlFor="adults" className="text-sm font-medium">Antal voksne</label>
               <input
-                className="mt-1"
-                type="checkbox"
-                checked={values.requireWishes ?? false}
-                aria-describedby="strict-wishes-help"
-                onChange={(e) => setValues((v) => ({ ...v, requireWishes: e.target.checked }))}
+                id="adults"
+                type="number"
+                min={1}
+                max={9}
+                value={values.travelersAdults}
+                onChange={(e) => setValues((v) => ({ ...v, travelersAdults: Number(e.target.value) }))}
+                className="mt-1 w-full border border-border rounded-lg px-3 py-2 bg-background"
               />
-              Gør afkrydsede ønsker til faste krav
-            </label>
-            <p id="strict-wishes-help" className="mt-1 text-xs text-muted-foreground">
-              Ved fast strandkrav vises kun hoteller højst 800 m fra stranden, og kun når afstanden er oplyst.
-            </p>
-          </div>
-        </div>
+            </div>
 
+            <div>
+              <label htmlFor="rooms" className="text-sm font-medium">Antal værelser</label>
+              <input
+                id="rooms"
+                type="number"
+                min={1}
+                max={9}
+                value={values.rooms}
+                onChange={(e) => setValues((v) => ({ ...v, rooms: Number(e.target.value) }))}
+                className="mt-1 w-full border border-border rounded-lg px-3 py-2 bg-background"
+              />
+            </div>
+
+            <div className="travel-form-wide travel-form-types md:col-span-2">
+              <label className="text-sm font-medium">Rejsetype</label>
+              <TravelTypeChips
+                value={values.travelTypes as unknown as string[]}
+                onChange={(next) => {
+                  const asTypes = next.filter((t): t is TravelType =>
+                    (['Strand/sol','City break','All-inclusive','Familie','Romantik'] as TravelType[]).includes(t as TravelType)
+                  );
+                  setValues((v) => ({ ...v, travelTypes: asTypes.slice(0, 5) }));
+                }}
+              />
+              {!hasTravelType && (
+                <div className="text-xs text-destructive mt-1">
+                  Vælg mindst én rejsetype.
+                </div>
+              )}
+            </div>
+
+            <div className="travel-form-wide travel-form-wishes md:col-span-2">
+              <label className="text-sm font-medium">Ønsker</label>
+              <div className="mt-2">
+                <WishesPanel wishes={values.wishes} onChange={(w) => setValues((v) => ({ ...v, wishes: w }))} />
+                <label className="mt-3 flex items-start gap-3 text-sm font-medium cursor-pointer">
+                  <input
+                    className="mt-1"
+                    type="checkbox"
+                    checked={values.requireWishes ?? false}
+                    aria-describedby="strict-wishes-help"
+                    onChange={(e) => setValues((v) => ({ ...v, requireWishes: e.target.checked }))}
+                  />
+                  Gør afkrydsede ønsker til faste krav
+                </label>
+                <p id="strict-wishes-help" className="mt-1 text-xs text-muted-foreground">
+                  Ved fast strandkrav vises kun hoteller højst 800 m fra stranden, og kun når afstanden er oplyst.
+                </p>
+              </div>
+            </div>
+
+          </div>
+        </details>
         <div className="travel-form-wide travel-form-budget md:col-span-2">
           <label htmlFor="search-budget" className="text-sm font-medium">Samlet budget (basis fly + hotel)</label>
           <input
@@ -278,5 +289,6 @@ export default function SearchForm({
         </div>
       </form>
     </div>
+    </>
   );
 }
