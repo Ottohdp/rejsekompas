@@ -1,5 +1,12 @@
 # Rejsekompas — testrapport
 
+## 0. Seneste test-session (2026-12-06)
+- **Enhedstests:** `npm test` → 25/25 bestået (var: 12/12)
+- **Integrationstests:** `npm run test:integration` → 26/26 bestået (var: 4)
+- **Lint:** `npm run lint` → bestået (var: ingen fejl)
+- **TypeScript:** `npx tsc --noEmit` → bestået (var: ingen fejl)
+- **Build:** `npm run build` → succesfuldt build (var: succes)
+
 ## Søgning, matchning og prisopdeling
 
 | Kontrol | Resultat |
@@ -79,7 +86,7 @@ Testet af Hermes i en lokal Chromium-browser mod en separat kopi uden API-nøgle
 
 ---
 
-_Dato: 2026-12-04 · Kører på http://localhost:3001 (Next.js 14.2.35) · Formål: fuldføre testen af webappen (Makcorps-integration + scraping-alternativer + brugertest)._
+_Dato: 2026-12-06 · Kører på http://localhost:3001 (Next.js 14.2.35) · Formål: fuldføre testen af webappen (Makcorps-integration + scraping-alternativer + brugertest)._
 
 ## 1. Testscope & metode
 - **Brugertest:** appen åbnet i browser, udfyldt og afsendt søgning som en rigtig bruger.
