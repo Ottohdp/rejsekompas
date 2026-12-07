@@ -9,12 +9,7 @@ export class AviationStackAdapter implements FlightAdapter {
   readonly kind = "api" as const;
   readonly name = "aviationstack";
 
-  async searchFlights(input: {
-    fromAirportCode: string;
-    departDate: string;
-    returnDate: string;
-    destinationId?: string | null;
-  }): Promise<SearchResult<FlightOffer>> {
+  async searchFlights(): Promise<SearchResult<FlightOffer>> {
     if (!env.aviationStackKey) {
       return { items: [], source: "api", adapter: this.name, usedMock: false, error: "no key" };
     }
