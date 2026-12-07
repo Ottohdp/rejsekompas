@@ -34,7 +34,7 @@ Det relevante flow er destinationsopslag `/mapping` → destinationspriser `/cit
 4. **Livepilot – kræver adgang og tilladelse.** Begynd med én destinationssøgning og ét fast datopar med en tilladt kilde uden betaling. Test en rigtig returrejse for tre voksne og et helt hotelophold på to værelser. Dokumentér valuta, prisomfang, belægning, kilde, tidspunkt og to links til samme tilbud. Sammenhold resultaterne med det, udbyderne viser, uden at booke. Stop, hvis et nødvendigt endpoint eller et bookinglink kræver betaling, ikke kan verificeres eller ikke kan bruges på de tilladte vilkår.
 5. **Efter livepilot.** Tilføj prisopdatering med kildens udløbstid, og vis om prisen er ændret eller ikke kunne bekræftes. Vis kun faktiske vilkår, afgifter og flytider, når kilden har dem. Tilføj derefter cache, afgrænset søgning for flere datoer/destinationer og kvotestyring med test mod den aftalte gratiskvote. Layout B ændres ikke af datakildevalget.
 
-Bevar demoen, indtil en datakilde består livepilotens kriterier. Se [LIVEPILOT.md](LIVEPILOT.md) for Ktemia, SearchApi og de krav, der endnu ikke er afklaret.
+Pilotforsøget gav livepriser og links fra begge API’er. Ktemia er næste kandidat, fordi både fly og hotel blev prissat i DKK på Free. Bevar demoen, indtil datoer, belægning og pris er bekræftet hos begge sælgere, og retten til at vise data er afklaret. Se [LIVEPILOT.md](LIVEPILOT.md).
 
 ## Sources
 
