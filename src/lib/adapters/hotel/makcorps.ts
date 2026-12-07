@@ -70,11 +70,11 @@ function extractHotelList(data: unknown): Record<string, unknown>[] | null {
     for (const key of ["hotels", "data", "results", "items", "list"]) {
       if (Array.isArray(obj[key])) return obj[key] as Record<string, unknown>[];
     }
-    // Some responses nest the list one level deeper (e.g. { data: { hotels: [...] } }).
+    // Recurse into nested objects to find hotel lists buried deeper.
     for (const value of Object.values(obj)) {
-      if (value && typeof value === "object") {
-        const inner = value as Record<string, unknown>;
-        if (Array.isArray(inner.hotels)) return inner.hotels as Record<string, unknown>[];
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        const found = extractHotelList(value);
+        if (found) return found;
       }
     }
   }

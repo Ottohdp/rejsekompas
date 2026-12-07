@@ -189,6 +189,7 @@ export function scoreAndRankTrip(
           nearBeachScore,
           directFlightScore,
           travelTypeScore,
+          totalBasisDKK,
         },
         explanation: "",
       };

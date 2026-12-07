@@ -127,6 +127,7 @@ export type TripProposal = {
     nearBeachScore: number;
     directFlightScore: number;
     travelTypeScore: number;
+    totalBasisDKK: number;
   };
 
   explanation: string;
