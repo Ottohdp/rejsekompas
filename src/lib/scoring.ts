@@ -122,10 +122,6 @@ export function scoreAndRankTrip(
       const beachWeight = activeWishes > 0 ? (hasBeachWish ? wishWeight / activeWishes : 0) : wishWeight / 3;
       const directWeight = activeWishes > 0 ? (hasDirectWish ? wishWeight / activeWishes : 0) : wishWeight / 3;
 
-      const finalPoolWeight = poolWeight;
-      const finalBeachWeight = beachWeight;
-      const finalDirectWeight = directWeight;
-
       const poolScore = input.wishes.pool
         ? h.pool ? 1 : 0
         : h.pool ? 0.4 : 0;
@@ -158,9 +154,9 @@ export function scoreAndRankTrip(
       const score =
         hotelRatingScore * 0.35 +
         reviewsScore * 0.15 +
-        poolScore * finalPoolWeight +
-        nearBeachScore * finalBeachWeight +
-        directFlightScore * finalDirectWeight +
+        poolScore * poolWeight +
+        nearBeachScore * beachWeight +
+        directFlightScore * directWeight +
         travelTypeScore * 0.1;
 
       const proposal: TripProposal = {
