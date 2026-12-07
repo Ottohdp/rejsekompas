@@ -59,9 +59,12 @@ export async function searchTrips(input: TravelSearchInput) {
   let flightSource = "mock";
   let hotelSource = "mock";
 
-  for (const pair of destinationCandidates.length > 0 ? datePairs : []) {
+  for (const pair of datePairs.length > 0 ? datePairs : []) {
     if (!tryProviders) {
-      const demo = offersForDates(pair.depart, pair.return, input.fromAirportCode, destinationCandidates.map(({ id }) => id));
+      const candidateIds = destinationCandidates.length > 0
+        ? destinationCandidates.map(({ id }) => id)
+        : [];
+      const demo = offersForDates(pair.depart, pair.return, input.fromAirportCode, candidateIds);
       allFlights.push(...demo.flights);
       allHotels.push(...demo.hotels);
       for (const offer of demo.flights) demoFlightIds.add(offer.id);
