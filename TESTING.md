@@ -137,7 +137,7 @@ Testet med Playwright (headless Chromium) + browser_exec mod:
 **Konklusion:** Alle store OTAs blokerer automatiserede browsere (bot-detektion, captcha, rate-limiting). Scraping-infrastrukturen er implementeret (`src/lib/adapters/scraping/hotels.ts`, `src/lib/adapters/scraping/flights.ts`) og klar til brug, men mangler et scrapeable target-site.
 
 ### 3.3 UX: tom rejsetype giver misvisende fejl
-Hvis brugeren fravælger **alle** rejsetype-chips, sendes `travelTypes: []` → schema kræver `min(1)` → API 400 → UI viser generisk "data utilgængelig" i stedet for "vælg mindst én rejsetype".
+**LØST (2026-12-07):** Hvis brugeren fravælger **alle** rejsetype-chips, blokeres submit klientside: Søg-knappen bliver disabled, og der vises "Vælg mindst én rejsetype." — API'et nås aldrig. Implementeret i `SearchForm.tsx` (`hasTravelType`), låst fast af regressionstest `pageClient.test.tsx` → "blocks the search and explains itself when every travel type is deselected".
 
 ## 4. Den bedste løsning/kombination (uden at betale)
 

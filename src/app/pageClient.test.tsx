@@ -7,6 +7,29 @@ import { scoreAndRankTrip } from "@/lib/scoring";
 
 afterEach(() => vi.unstubAllGlobals());
 
+it("blocks the search and explains itself when every travel type is deselected", async () => {
+  const fetchSearch = vi.fn();
+  vi.stubGlobal("fetch", fetchSearch);
+  render(<HomePage />);
+  const submit = screen.getByRole("button", { name: /søg rejser/i });
+  // Submit button is enabled with default travelTypes
+  expect(submit).not.toHaveProperty("disabled", true);
+
+  // Chips toggle: only "Strand/sol" is active by default. Deselect it to end with none.
+  const chips = screen.getAllByRole("button").filter((b) =>
+    /strand\/sol|city break|all-inclusive|familie|romantik/i.test(b.textContent ?? "")
+  );
+  expect(chips.length).toBe(5);
+  fireEvent.click(chips.find((c) => c.textContent === "Strand/sol")!);
+  await Promise.resolve();
+
+  // Now every travel type is deselected → button disabled, submit triggers no fetch
+  expect(submit).toHaveProperty("disabled", true);
+  fireEvent.submit(document.querySelector("form")!);
+  expect(fetchSearch).not.toHaveBeenCalled();
+  expect(screen.getByText("Vælg mindst én rejsetype.")).toBeTruthy();
+});
+
 it("does not show an error or zero results before a visitor searches", () => {
   render(<HomePage />);
   expect(screen.queryAllByText(/data utilgængelige|viser 0 forslag/i)).toHaveLength(0);
