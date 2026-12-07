@@ -68,7 +68,7 @@ describe("searchTrips", () => {
   });
 
   it("preserves trip duration in flex mode (±flexDays on both dates)", async () => {
-    const flexInput = { ...baseInput, dateMode: "flex", flexDays: 2 };
+    const flexInput = { ...baseInput, dateMode: "flex" as const, flexDays: 2 };
     const result = await searchTrips(flexInput);
 
     expect(result.status).toBe("ok");
