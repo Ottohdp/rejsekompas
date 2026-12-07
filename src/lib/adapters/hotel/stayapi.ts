@@ -10,12 +10,7 @@ export class StayApiAdapter implements HotelAdapter {
   readonly kind = "api" as const;
   readonly name = "stayapi";
 
-  async searchHotels(_input: {
-    destinationId?: string | null;
-    destinationName?: string | null;
-    checkInDate: string;
-    checkOutDate: string;
-  }): Promise<SearchResult<HotelOffer>> {
+  async searchHotels(): Promise<SearchResult<HotelOffer>> {
     return {
       items: [],
       source: "api",
