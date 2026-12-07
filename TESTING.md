@@ -1,5 +1,12 @@
 # Rejsekompas — testrapport
 
+## Sortering af rejseforslag
+
+- Chromium, 1.440 px: Tastaturet skiftede mellem bedste match, laveste basispris og højeste hotelbedømmelse. De fem demoforslag skiftede rækkefølge uden et nyt API-kald. Ingen bookinglinks eller browserfejl.
+- Chromium, 320 px: Prissorteringen virkede uden vandret scroll. En søgning efter »Ukendt sted« viste den tomme tilstand uden sorteringsfelt.
+- Regressionstest: Et hotel uden anmeldelser kommer efter et hotel med anmeldelser og får ikke mærket »Bedst anmeldt hotel«. Sortering ændrer ikke søgefelterne eller sender en ny søgning.
+- 28 enhedstests, 26 integrationstests, lint, TypeScript og produktionsbuild bestod. Livepriser er ikke verificeret; se [LIVEPILOT.md](LIVEPILOT.md).
+
 ## 0. Seneste test-session (2026-12-06)
 - **Enhedstests:** `npm test` → 25/25 bestået (var: 12/12)
 - **Integrationstests:** `npm run test:integration` → 26/26 bestået (var: 4)

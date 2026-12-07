@@ -60,7 +60,10 @@
 .solkyst-feedback a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .travel-alert { font-weight: 600; }
 .travel-results { min-width: 0; padding-block: 36px 48px; scroll-margin-block: 12px; }
-.travel-results-title { margin-bottom: 18px; font: normal clamp(26px,3vw,40px)/1.1 Georgia,serif; letter-spacing: -.045em; }
+.travel-results-bar { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 18px; }
+.travel-results-title { font: normal clamp(26px,3vw,40px)/1.1 Georgia,serif; letter-spacing: -.045em; }
+.travel-results-sort { display: grid; gap: 4px; max-width: 100%; font-size: .8rem; font-weight: 650; }
+.travel-results-sort select { min-height: 44px; max-width: 100%; padding-inline: 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--foreground); background: var(--background); }
 .travel-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 20px; }
 .travel-card { min-width: 0; overflow-wrap: anywhere; background: var(--card); border: 1px solid var(--border); }
 .travel-balance { margin-top: 12px; font-size: .85rem; color: var(--muted-foreground); }

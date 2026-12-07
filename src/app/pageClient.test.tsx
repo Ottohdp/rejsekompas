@@ -87,8 +87,8 @@ it("opens directly into the gallery workflow and keeps the ranked search results
   const { flights, hotels } = offersForDates(input.departureDate, input.returnDate, input.fromAirportCode);
   const [proposal] = scoreAndRankTrip(input, listDestinations(), flights, hotels).proposals;
   const options = [
-    { ...proposal, id: "high", isDemo: true, totalBasisDKK: 9000, hotel: { ...proposal.hotel, name: "Hotel Høj" } },
-    { ...proposal, id: "low", isDemo: true, totalBasisDKK: 6000, hotel: { ...proposal.hotel, name: "Hotel Lav" } },
+    { ...proposal, id: "high", isDemo: true, totalBasisDKK: 9000, hotel: { ...proposal.hotel, name: "Hotel Høj", rating: 9.9, reviewCount: 0 } },
+    { ...proposal, id: "low", isDemo: true, totalBasisDKK: 6000, hotel: { ...proposal.hotel, name: "Hotel Lav", rating: 8, reviewCount: 42 } },
   ];
   const fetchSearch = vi.fn().mockResolvedValue(Response.json({ status: "ok", proposals: options }));
   vi.stubGlobal("fetch", fetchSearch);
@@ -107,6 +107,14 @@ it("opens directly into the gallery workflow and keeps the ranked search results
   expect(screen.getAllByText(/ikke et hotelbillede/i)).toHaveLength(2);
   expect(screen.getAllByText(/ikke bookbart/i)).toHaveLength(2);
   expect(screen.queryAllByRole("link", { name: /hos udbyderen/i })).toHaveLength(0);
+  const sort = screen.getByRole("combobox", { name: "Sortér forslag" });
+  fireEvent.change(sort, { target: { value: "price" } });
+  expect(screen.getAllByRole("article")[0].textContent).toContain("Hotel Lav");
+  fireEvent.change(sort, { target: { value: "rating" } });
+  expect(screen.getAllByRole("article")[0].textContent).toContain("Hotel Lav");
+  expect(screen.getAllByRole("article")[0].textContent).toContain("Bedst anmeldt hotel");
+  fireEvent.change(sort, { target: { value: "match" } });
+  expect(screen.getAllByRole("article")[0].textContent).toContain("Hotel Høj");
   expect((destination as HTMLInputElement).value).toBe("Gran Canaria");
   expect(fetchSearch).toHaveBeenCalledTimes(1);
 });
