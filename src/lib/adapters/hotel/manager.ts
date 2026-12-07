@@ -1,5 +1,5 @@
 // Manager that tries hotel adapters in order:
-// 1. StayAPI (free, 50 requests)
+// 1. StayAPI (skips until a destination-to-hotel mapping exists)
 // 2. Hotelbeds (free eval, 50/day)
 // 3. Makcorps (if configured)
 // 4. Mock data (always available fallback)
