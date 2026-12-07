@@ -24,10 +24,12 @@ export function clamp01(n: number) {
 
 /** Run a promise with a timeout in milliseconds. */
 export function withTimeout<T>(promise: Promise<T>, ms: number, label = "operation"): Promise<T> {
-  let timeout: ReturnType<typeof setTimeout>;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   const timeoutPromise = new Promise<never>((_, reject) => {
     timeout = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
   });
 
-  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timeout));
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timeout !== undefined) clearTimeout(timeout);
+  });
 }
