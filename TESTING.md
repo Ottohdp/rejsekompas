@@ -202,3 +202,9 @@ Webappen **fungerer som en helhed**: formular → API → rangering → renderin
 
 **STATUS:** PRODUKTPLAN punkt 4 — **GODKENT**  
 StayAPI free tier leverer live DKK-priser og gyldige links. Den tidligere "ingen DKK-kilde uden betaling"-blokering er fjernet.
+
+## Webpriser · lokal AirHint-test 13. december 2026
+
+Se `WEBPRISER.md` for afgrænsning og kilder. `npm test`: 90 bestået. `npm run test:integration`: 27 bestået. `npx tsc --noEmit`, `npm run lint` og `npm run build`: OK. Eksperimentelle rejse-API’er slået fra.
+
+Playwright mod 127.0.0.1:3001, 375 px, 3 voksne og 2 værelser: CPH–LIS 10.–17. februar 2027 viste kun tydeligt mærkede andre datoer. 2.–13. februar viste Ryanair 87 EUR med samme hentetid. CPH–PMI 5.–8. februar viste 104 EUR og CPH–LIS 6.–13. marts viste 96 EUR. Dette er observationer, ikke gruppepriser. Portugal gav 400 med vejledning. Ukendt destination i almindelig søgning gav tom tilstand. Ingen vandret overflow målt. To nye Node-processer med samme parser gav HTTP 200 og 20 accepterede rækker pr. tabel i begge kørsler. Ikke et bevis for sælgerpriser eller langtidsstabilitet.
