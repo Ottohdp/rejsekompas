@@ -216,3 +216,10 @@ Playwright mod 127.0.0.1:3001, 375 px, 3 voksne og 2 værelser: CPH–LIS 10.–
 - Lissabon 10.–17. februar 2027, 3 voksne: Hotellets udfoldede resultat viste “2x Double Private Bathroom”, “Book together”, 7 nætter, 3 voksne, 1.324 EUR og turistskat 84 EUR. Samme tal i appen. Ikke refunderbart, uden måltider. Ingen kontrol efter værelsesvalg; skatten lægges ikke til automatisk.
 - Samme datoer, 4 voksne, 2 værelser: 1.324 EUR, angivet skat 112 EUR. 3.–8. februar 2027, 2 voksne, 1 værelse: 421 EUR, angivet skat 40 EUR.
 - Omvendte datoer gav HTTP 400 og vejledning. Skift til Mallorca fjernede hotelprisen. Ingen vandret overflow. Ingen booking, betalte API-kald eller gemte sessionslinks.
+
+## Hotelkatalog · 14. december 2026
+
+- `npm test`: 128 bestået. `npm run test:integration`: 27 bestået. `npx tsc --noEmit`, lint og isoleret Next-produktionsbuild af samme kode: OK.
+- Playwright på 127.0.0.1:3001, 375 px. Alle områder, 10.–17. februar 2027, to voksne, ét værelse. JSON-eksporten indeholdt 100 unikke steder, 44 vejledende priser i 24 områder, 56 uden sikkert match, 0 tekniske fejl. 44 viste rækker, dokumentbredde 375 px. Det er ikke en optælling af ledige hoteller.
+- Den første prøve fandt priser fra andre hoteller under samme sidetitel. Eksempel: Dimore De Luca i Salerno viste også alternativer i Rom. Den nye kontrol fravælger disse sektioner. Både enhedstest og hele katalogkørslen bekræftede, at Salerno ikke fik en fremmed pris.
+- Samme datoer, tre voksne og to værelser: Lissabon gav 1.324 EUR og oplyst turistskat 84 EUR. I Milano gav ingen af de seks et sikkert match. Stopknappen afbrød en ny søgning. Ingen reservation eller betalt rejse-API.

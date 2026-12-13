@@ -1,5 +1,21 @@
 # Webpriser uden rejse-API · 13. december 2026
 
+## Sammenlign hotelpriser · lokal udvikling
+
+I `npm run dev`: vælg faste datoer, 1–4 voksne og 1–2 værelser under **Flere søgevalg**. Åbn **Sammenlign hotelpriser**. Vælg et hotelområde eller **Alle områder** og klik **Hent priser**. Lad fanen være åben. Hotelområdet er et selvstændigt filter, så du også kan vælge byer, der ikke findes i demorejserne. **Stop søgning** eller luk panelet for at stoppe køen. **Gem resultater som JSON** gemmer også manglende match og fejl. Ændringer i rejseformularen nulstiller panelet.
+
+Kataloget i `src/lib/hotels.json` indeholder 100 offentlige overnatningssteder i 46 områder fordelt på Italien, Frankrig, Spanien, Portugal og Marokko. Ikke alle steder er klassiske hoteller. Priser vises i EUR for det valgte ophold, uden fly. En række uden pris betyder ikke nødvendigvis udsolgt. Kilden kan have andre datoer, en anden belægning eller en sidestruktur vi ikke kan kontrollere. Skat lægges aldrig automatisk til. Tjek altid afbestilling, måltider og slutpris på kildesiden.
+
+`POST /api/hotel-rates` læser én offentlig Octorate-side pr. opslag. Kun hotel-id'er i kataloget accepteres; ingen eksterne URL'er fra klienten. Ingen viderestilling, login eller booking. Mindst to sekunder mellem nye opslag, ét ad gangen pr. serverproces, 15 minutters cache, højst 150 cacheposter og pause ved blokering eller serverfejl. Funktionen er ikke åben i produktionsbuildet. Offentlig genudgivelse er ikke afklaret.
+
+### Tilføj flere steder
+
+Find et offentligt Octorate-link fra overnatningsstedet. Kontrollér navn, adresse, vilkår og `codice` på siden. Tilføj en unik post med `id` som tekst, `name` fra sidetitlen uden ` - Official Website`, `city` og landekode `country` i JSON-kataloget. Gem aldrig sessioner eller tilbudslinks. Kør `npm test` og kontrollér en søgning mod det udfoldede resultat. Priser fra sektioner med andre overnatningssteder skal afvises, selv når sidens hoved-id er rigtigt. En ny sidevariant kræver en test og en særskilt kontrol, ikke en mere lempelig parser.
+
+### Kandidater til næste udvidelse (ikke med i de 100)
+
+Syv yderligere id'er fra den spanske søgning mangler pristest: `367407` (Mallorca), `551189` (Valencia), `119390` og `758953` (Barcelona), `342390` og `118934` (Sevilla), `107526` (Salamanca). Kontrollér især, om grupper eller søsterhoteller er dubletter. Et bookinglink alene er ikke en verificeret pris.
+
 ## Hvad kan bruges?
 
 **AirHint som lokal prisreference for fly, ikke som bookingmotor.** Start `npm run dev`, angiv Lissabon eller Mallorca, faste datoer og CPH. Klik på **Hent flypriser fra AirHint** under budgetteksten. Det er en selvstændig handling, ikke knappen Søg rejser. Kilden modtager kun lufthavnskoder og afrejsemåned. Ingen nøgler, eksterne rejse-API’er eller modelkald i funktionen.

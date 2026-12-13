@@ -1,5 +1,6 @@
 "use client";
 
+import HotelCatalog from "./HotelCatalog";
 import HotelExample from "./HotelExample";
 import FlightExamples from "./FlightExamples";
 import React, { useState } from "react";
@@ -259,6 +260,9 @@ export default function SearchForm({
           <FlightExamples values={values} />
           {/^(lissabon|lisbon|lisboa)$/i.test(values.destinationQuery.trim()) && <HotelExample values={values} />}
         </React.Fragment>
+      )}
+      {process.env.NODE_ENV === "development" && values.dateMode === "fixed" && (
+        <HotelCatalog key={`catalog:${JSON.stringify(values)}`} values={values} />
       )}
     </form>
   );
