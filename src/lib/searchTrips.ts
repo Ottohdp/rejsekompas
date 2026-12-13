@@ -77,6 +77,7 @@ export async function searchTrips(input: TravelSearchInput) {
       departDate: pair.depart,
       returnDate: pair.return,
       destinationId: flightDestCode,
+      adults: input.travelersAdults,
     });
     allFlights.push(...(flightResult.usedMock ? flightResult.items : normalizeProviderIds(flightResult.items, flightDestCode)));
     if (flightResult.usedMock) for (const offer of flightResult.items) demoFlightIds.add(offer.id);
@@ -89,6 +90,8 @@ export async function searchTrips(input: TravelSearchInput) {
       destinationName: matchedDest.nameEn,
       checkInDate: pair.depart,
       checkOutDate: pair.return,
+      adults: input.travelersAdults,
+      rooms: input.rooms,
     });
     allHotels.push(...(hotelResult.usedMock ? hotelResult.items : normalizeProviderIds(hotelResult.items, hotelDestCode)));
     if (hotelResult.usedMock) for (const offer of hotelResult.items) demoHotelIds.add(offer.id);

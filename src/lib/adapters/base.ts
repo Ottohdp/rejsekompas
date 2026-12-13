@@ -12,6 +12,7 @@ export interface FlightAdapter {
     departDate: string;
     returnDate: string;
     destinationId?: string | null;
+    adults?: number;
   }): Promise<SearchResult<FlightOffer>>;
 }
 
@@ -25,6 +26,8 @@ export interface HotelAdapter {
     destinationName?: string | null;
     checkInDate: string;
     checkOutDate: string;
+    adults?: number;
+    rooms?: number;
   }): Promise<SearchResult<HotelOffer>>;
 }
 

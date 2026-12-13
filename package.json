@@ -9,7 +9,8 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:livepilot": "vitest run --config vitest.livepilot.config.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

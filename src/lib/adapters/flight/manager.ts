@@ -28,6 +28,7 @@ export class FlightAdapterManager {
     departDate: string;
     returnDate: string;
     destinationId?: string | null;
+    adults?: number;
   }): Promise<SearchResult<FlightOffer>> {
     let lastError: string | undefined;
 
@@ -68,6 +69,7 @@ class MockFlightAdapter implements FlightAdapter {
     departDate: string;
     returnDate: string;
     destinationId?: string | null;
+    adults?: number;
   }): Promise<SearchResult<FlightOffer>> {
     // Build a TravelSearchInput-compatible object for mockFlightOffers
     const searchInput: TravelSearchInput = {

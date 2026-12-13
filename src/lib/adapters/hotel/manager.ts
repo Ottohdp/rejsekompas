@@ -33,6 +33,8 @@ export class HotelAdapterManager {
     destinationName?: string | null;
     checkInDate: string;
     checkOutDate: string;
+    adults?: number;
+    rooms?: number;
   }): Promise<SearchResult<HotelOffer>> {
     let lastError: string | undefined;
 
@@ -73,6 +75,8 @@ class MockHotelAdapter implements HotelAdapter {
     destinationName?: string | null;
     checkInDate: string;
     checkOutDate: string;
+    adults?: number;
+    rooms?: number;
   }): Promise<SearchResult<HotelOffer>> {
     // Build a TravelSearchInput-compatible object for mockHotelOffers
     const searchInput: TravelSearchInput = {
