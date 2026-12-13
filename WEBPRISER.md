@@ -17,7 +17,13 @@ Før test: direkte sælger, pakkerejse, søgemaskine og til sidst pristabel. Eft
 
 **Hvorfor kontrollere flere felter?** Brugere på Reddit beskriver prisvariation mellem kald og hotelpriser for standarddatoer eller én nat. Det er erfaringer, ikke dokumentation for vores konkrete rute.[3][6]
 
-## Direkte hoteller i Lissabon
+## Hotelpriser i Lissabon · lokal udvikling
+
+Skriv **Lissabon**, brug faste datoer, og angiv voksne og værelser under **Flere søgevalg**. Klik **Hent hotelpris fra INT Lisboa Suites**. Søgeresultatet er separat fra fly, budget, filtre og demoforslag. Det er en personlig afprøvning, ikke en tilladelse til offentlig genudgivelse. Hotel Mundial frabeder sig crawling af bookingtrinnene; integrationen læser i stedet INT Lisboa Suites' offentlige hotelresultat.[51][55]
+
+`POST /api/hotel-example` er kun aktiv i udvikling. Ét HTML-opslag hos Octorate med hotel-id, ankomst, afrejse, sprog og voksne uden børn. Siden foreslår selv værelsesantal: Accepter kun ét dobbeltværelse til 1–2 voksne eller et udtrykkeligt samlet tilbud på to dobbeltværelser til 3–4 voksne. Ved ukendt format, anden prisplan eller uoverensstemmende antal vises ingen pris. Turistskat holdes separat. 15 minutters cache, højst 12 forskellige opslag pr. cachevindue pr. serverproces, pause ved netværksfejl. Ingen reservation eller kald til en rejse-API.
+
+## Øvrige hoteller i Lissabon
 
 Hotel Mundial: Agentens to browserforsøg fejlede. En separat tekstudtrækning med ankomst 10. februar 2027, syv nætter og værelser til 2+1 voksne viste faktisk otte resultater. Men siden bad stadig om valg af første værelse. 4.640 DKK var en værelsespris med medlemsfordel og uden skatter og gebyrer. 0 DKK var ikke et tilbud. Ingen pris blev godkendt for begge værelser.[47]
 
@@ -49,3 +55,5 @@ Der vises højst tre rækker. Hvis begge datoer ikke matcher, mærkes de som and
 [46] https://deals.airhint.com/cheapest-deals/return/CPH/PMI/2
 [47] https://www.hotel-mundial.pt
 [48] https://www.hotelroma.pt/en
+[51] https://www.hotel-mundial.pt/robots.txt
+[55] https://www.intlisbonsuites.pt

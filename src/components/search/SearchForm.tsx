@@ -1,5 +1,6 @@
 "use client";
 
+import HotelExample from "./HotelExample";
 import FlightExamples from "./FlightExamples";
 import React, { useState } from "react";
 import { TravelType } from "@/lib/types";
@@ -254,7 +255,10 @@ export default function SearchForm({
         {values.dateMode === "flex" && ` Fleksible datoer: ${formatDateShortDa(values.departureDate)} – ${formatDateShortDa(values.returnDate)} (±${values.flexDays} dage).`}
       </p>
       {process.env.NODE_ENV === "development" && values.destinationQuery.trim() && values.dateMode === "fixed" && (
-        <FlightExamples key={JSON.stringify(values)} values={values} />
+        <React.Fragment key={JSON.stringify(values)}>
+          <FlightExamples values={values} />
+          {/^(lissabon|lisbon|lisboa)$/i.test(values.destinationQuery.trim()) && <HotelExample values={values} />}
+        </React.Fragment>
       )}
     </form>
   );

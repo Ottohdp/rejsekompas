@@ -208,3 +208,11 @@ StayAPI free tier leverer live DKK-priser og gyldige links. Den tidligere "ingen
 Se `WEBPRISER.md` for afgrænsning og kilder. `npm test`: 90 bestået. `npm run test:integration`: 27 bestået. `npx tsc --noEmit`, `npm run lint` og `npm run build`: OK. Eksperimentelle rejse-API’er slået fra.
 
 Playwright mod 127.0.0.1:3001, 375 px, 3 voksne og 2 værelser: CPH–LIS 10.–17. februar 2027 viste kun tydeligt mærkede andre datoer. 2.–13. februar viste Ryanair 87 EUR med samme hentetid. CPH–PMI 5.–8. februar viste 104 EUR og CPH–LIS 6.–13. marts viste 96 EUR. Dette er observationer, ikke gruppepriser. Portugal gav 400 med vejledning. Ukendt destination i almindelig søgning gav tom tilstand. Ingen vandret overflow målt. To nye Node-processer med samme parser gav HTTP 200 og 20 accepterede rækker pr. tabel i begge kørsler. Ikke et bevis for sælgerpriser eller langtidsstabilitet.
+
+## INT Lisboa Suites · 13. december 2026
+
+`npm test` 108 bestået, `npm run test:integration` 27 bestået. TypeScript, lint og produktionsbuild bestået. Udviklingsserver genstartet efter build. Playwright på 127.0.0.1:3001, 375 px: gentagne søgninger sammenholdt med hotellets HTML. Rute og datoer herunder er testinput, ikke løfter om aktuelle priser.
+
+- Lissabon 10.–17. februar 2027, 3 voksne: Hotellets udfoldede resultat viste “2x Double Private Bathroom”, “Book together”, 7 nætter, 3 voksne, 1.324 EUR og turistskat 84 EUR. Samme tal i appen. Ikke refunderbart, uden måltider. Ingen kontrol efter værelsesvalg; skatten lægges ikke til automatisk.
+- Samme datoer, 4 voksne, 2 værelser: 1.324 EUR, angivet skat 112 EUR. 3.–8. februar 2027, 2 voksne, 1 værelse: 421 EUR, angivet skat 40 EUR.
+- Omvendte datoer gav HTTP 400 og vejledning. Skift til Mallorca fjernede hotelprisen. Ingen vandret overflow. Ingen booking, betalte API-kald eller gemte sessionslinks.
