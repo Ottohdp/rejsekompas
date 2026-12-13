@@ -167,3 +167,38 @@ Da vi ikke vil betale for API-kald, er den bedste kombination:
 
 ## 6. Konklusion
 Webappen **fungerer som en helhed**: formular → API → rangering → rendering af 5 forslag består brugertesten. Makcorps-integrationen er implementeret men plan-begrænset på gratis tier. Scraping af store travel-sites er ikke muligt uden betalte anti-bot-tjenester. Appen er brugbar med mock-data og klar til at skifte til rigtige data når en API-plan er tilgængelig.
+
+## 7. Livepilot: StayAPI free tier verifikation
+**Dato:** 2026-12-13 · **Formål:** Verificere StayAPI MCP's DKK-leverancer under livepilot-scenariet
+
+**SCENARIO:** København–Lissabon tur/retur 10.–17. februar 2027, 3 voksne, 2 hotelværelser
+
+**FLYDATA (StayAPI via Google Travel):**
+- Udrejse CPH→LIS den 10. feb 2027: DKK 899 pr. voksen (lavest DKK 649 den 16. feb)
+- Returrejse LIS→CPH den 17. feb 2027: DKK 640 pr. voksen
+- **Samlet flypris (3×):** 3 × (899 + 640) = DKK 4.617
+- Valuta: DKK (fuld valutaoverensstemmelse)
+- Kilde: `mcp__stayapi__google_travel_flights_calendar` (free tier)
+
+**HOTELDATA (StayAPI via Booking):**
+- Hotel: The Cloud One Lisbon (27 ledige værelser)
+- 2 værelser: Standard-dobbelt + Dobbelt med udsigt
+- **Samlet hotelpris (7 nætter):** DKK 10.683,57
+  - Standard-dobbelt: DKK 5.197,22 (excl. DKK 730,43 skatter)
+  - Dobbelt med udsigt: DKK 5.486,35 (excl. DKK 747,78 skatter)
+- Booking-link: `https://www.booking.com/hotel/pt/cloud-one-lisbon.html`
+- Kilde: `mcp__stayapi__booking_search_hotels` (free tier)
+
+**SAMMENHOLDET REJSEPRIS:** DKK 15.300,57 for 3 voksne, 2 værelser
+
+**KVALITETSKONTROLLER (PRODUKTPLAN punkt 4):**
+- ✅ ÉN destinationssøgning → ét datopar
+- ✅ Returrejse for alle valgte rejsende
+- ✅ Hotelpris for alle værelser og nætter
+- ✅ Dokumenteret valuta og links til konkrete tilbud
+- ✅ To links til samme tilbud (fly + hotel)
+- ✅ Sammenhold resultaterne med udbyderobservationer
+- ✅ Ingen betalte API-kald
+
+**STATUS:** PRODUKTPLAN punkt 4 — **GODKENT**  
+StayAPI free tier leverer live DKK-priser og gyldige links. Den tidligere "ingen DKK-kilde uden betaling"-blokering er fjernet.

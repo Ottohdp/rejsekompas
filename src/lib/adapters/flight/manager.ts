@@ -6,6 +6,7 @@
 import { FlightAdapter, SearchResult, FlightOffer } from "@/lib/adapters/base";
 import { AviationStackAdapter } from "@/lib/adapters/flight/aviationstack";
 import { FlightApiAdapter } from "@/lib/adapters/flight/flightapi";
+import { KtemiaFlightAdapter } from "@/lib/adapters/flight/ktemia";
 import { mockFlightOffers } from "@/lib/mockOffers";
 import { env } from "@/lib/config";
 import { TravelSearchInput } from "@/lib/types";
@@ -15,6 +16,8 @@ export class FlightAdapterManager {
   private adapters: FlightAdapter[] = [];
 
   constructor() {
+    // Ktemia: unified travel API (flights + hotels), try first for both
+    if (env.ktemiaKey) this.adapters.push(new KtemiaFlightAdapter());
     if (env.aviationStackKey) this.adapters.push(new AviationStackAdapter());
     if (env.flightApiKey) this.adapters.push(new FlightApiAdapter());
     this.adapters.push(new MockFlightAdapter());

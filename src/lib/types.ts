@@ -116,6 +116,8 @@ export type TripProposal = {
   transferDKKTotal?: number | null;
   mealsDKKTotal?: number | null;
   localTaxesDKKTotal?: number | null;
+  // when the proposal data was fetched from the source
+  fetchedAt?: number; // unix timestamp in ms when data was fetched
 
   // ranking
   score: number;

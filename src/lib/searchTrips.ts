@@ -138,11 +138,13 @@ export async function searchTrips(input: TravelSearchInput) {
       mock: usedMock,
       // Which adapters were attempted (in priority order)
       adaptersAttempted: tryProviders ? [
+        ...(env.ktemiaKey ? ["ktemia"] : []),
         ...(env.aviationStackKey ? ["aviationstack"] : []),
         ...(env.flightApiKey ? ["flightapi"] : []),
         "mock",
       ] : ["mock"],
       hotelAdaptersAttempted: tryProviders ? [
+        ...(env.ktemiaKey ? ["ktemia"] : []),
         ...(env.stayApiKey ? ["stayapi"] : []),
         ...(env.hotelbedsKey ? ["hotelbeds"] : []),
         ...(env.makcorpsKey ? ["makcorps"] : []),

@@ -1,6 +1,6 @@
 import { atlasLeaves } from "@/components/atlas/leaves";
 import { TripProposal } from "@/lib/types";
-import { formatDateShortDa, formatDKK } from "@/lib/format";
+import { formatDateShortDa, formatDKK, formatClockTimeDa, isPriceStale } from "@/lib/format";
 
 export function ScoreBadge({
   title,
@@ -83,9 +83,14 @@ export function ProposalCard({ proposal, label, budget }: {
             <p>{directText} · Pool: {proposal.hotel.pool ? "ja" : "nej"}</p>
           </div>
           <div className="travel-card-price">
-            <strong>{formatDKK(proposal.totalBasisDKK)}</strong>
-            <p>Samlet basispris</p>
-          </div>
+                      <strong>{formatDKK(proposal.totalBasisDKK)}</strong>
+                      <p>Samlet basispris</p>
+                      {isPriceStale(proposal.fetchedAt)
+                        ? <p className="text-sm text-muted-foreground">Prisen kunne ikke bekræftes</p>
+                        : proposal.fetchedAt && (
+                          <p className="text-xs text-muted-foreground">Pris hentet {formatClockTimeDa(proposal.fetchedAt)}</p>
+                        )}
+                    </div>
         </div>
         {budget !== undefined && (
           <p className="travel-balance"><strong>{formatDKK(Math.abs(budget - proposal.totalBasisDKK))}</strong> {budget >= proposal.totalBasisDKK ? "tilbage af basisbudgettet" : "over basisbudgettet"} · før tillæg</p>
@@ -113,14 +118,19 @@ export function ProposalCard({ proposal, label, budget }: {
             <div><dt>Hotel i alt</dt><dd>{formatDKK(proposal.hotelBasisDKKTotal)}</dd></div>
           </dl>
           <p><strong>Tillæg uden for basisprisen</strong></p>
-          <dl className="travel-extras">
-            {([
-              ["Bagage", proposal.bagageDKKTotal], ["Transfer", proposal.transferDKKTotal],
-              ["Måltider", proposal.mealsDKKTotal], ["Afgifter", proposal.localTaxesDKKTotal],
-            ] as const).map(([name, value]) => (
-              <div key={name}><dt>{name}</dt><dd>{value == null ? "Ukendt" : formatDKK(value)}</dd></div>
-            ))}
-          </dl>
+                    <dl className="travel-extras">
+                      {([
+                        ["Bagage", proposal.bagageDKKTotal], ["Transfer", proposal.transferDKKTotal],
+                        ["Måltider", proposal.mealsDKKTotal], ["Afgifter", proposal.localTaxesDKKTotal],
+                      ] as const)
+                        .filter((entry) => {
+                          const value = entry[1];
+                          return value != null && Number.isFinite(value);
+                        })
+                        .map(([name, value]) => (
+                          <div key={name}><dt>{name}</dt><dd>{formatDKK(value as number)}</dd></div>
+                        ))}
+                    </dl>
         </details>
 
         {!isDemo && (

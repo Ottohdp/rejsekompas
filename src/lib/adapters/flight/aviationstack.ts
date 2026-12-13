@@ -46,7 +46,7 @@ export class AviationStackAdapter implements FlightAdapter {
         
         // Heuristic price: AviationStack doesn't provide fares. 
         // We estimate a base price to keep the UI from showing 0 kr.
-        const estPrice = 1500 + (Math.random() * 1000);
+        const estPrice = null;
 
         return {
           id: `as_${(f.flight as Record<string, unknown> | undefined)?.iata ?? "unk"}_${input.departDate}`,

@@ -5,6 +5,7 @@
 export type CacheEntry<T> = {
   value: T;
   expiresAt: number;
+  fetchedAt?: number; // timestamp when value was fetched from source
 };
 
 const MAX_ENTRIES = 500;

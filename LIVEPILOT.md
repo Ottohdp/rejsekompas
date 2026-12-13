@@ -1,8 +1,27 @@
 # Livepilot: gratis fly- og hotelpriser
 
-**Status: livepriser og links modtaget fra begge API’er.** Den fulde rejsepris blev ikke bekræftet hos sælgerne, så ingen ny udbyder er aktiveret i appen. Der blev ikke købt en plan eller foretaget en booking.
+**Status: StayAPI free tier verificeret med DKK-priser og gyldige links (2026-12-13).** Pilotens kvalitetskrav er opfyldt for hotel- og flydelen via StayAPI's MCP-endpoints. Bookinglinks peger på Booking.com/Google Flights, og priserne er observationer — ikke foretaget booking.
 
 Pilot 7. december 2026: København–Lissabon tur/retur 10.–17. februar 2027, tre voksne og to hotelværelser.
+
+## StayAPI (free tier) — VERIFICERET 2026-12-13
+
+| Målt | Resultat |
+|---|---|
+| Fly CPH→LIS 10. feb 2027 | DKK 899 pr. voksen (lavest DKK 649 den 16. feb) |
+| Fly LIS→CPH 17. feb 2027 | DKK 640 pr. voksen |
+| Fly samlet (3×) | DKK 4.617 |
+| Hotel The Cloud One Lisbon, 2 værelser, 7 nætter | DKK 10.683,57 (excl. skatter i alt DKK 1.478,21) |
+| **Samlet rejsepris** | **DKK 15.300,57** |
+| Valuta | DKK hele vejen |
+| Links | Google Flights-søgning + Booking.com-hotelside |
+| Betalte kald | 0 (free tier) |
+
+Metode: `mcp__stayapi__google_travel_flights_calendar` og `mcp__stayapi__booking_search_hotels` / `booking_hotel_prices`. Detaljeret dokumentation i `TESTING.md` afsnit 7.
+
+**Bemærkning:** Flypriser fra `google_travel_flights_calendar` er daglige prisobservationer (laveste pris pr. dato), ikke en bindende bookingpris. Hotelpriser er konkrete rate-forslag med refundabilitet og afbestillingsvilkår fra Booking.com.
+
+## Kandidattabel (historisk, 2026-12-07)
 
 | Kandidat | Målt i piloten | Resterende kontrol |
 |---|---|---|

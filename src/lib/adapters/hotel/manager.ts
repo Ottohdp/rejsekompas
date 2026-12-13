@@ -8,6 +8,7 @@ import { HotelAdapter, SearchResult, HotelOffer } from "@/lib/adapters/base";
 import { StayApiAdapter } from "@/lib/adapters/hotel/stayapi";
 import { HotelbedsAdapter } from "@/lib/adapters/hotel/hotelbeds";
 import { MakcorpsAdapter } from "@/lib/adapters/hotel/makcorps";
+import { KtemiaHotelAdapter } from "@/lib/adapters/hotel/ktemia";
 import { mockHotelOffers } from "@/lib/mockOffers";
 import { env } from "@/lib/config";
 import { TravelSearchInput } from "@/lib/types";
@@ -17,6 +18,8 @@ export class HotelAdapterManager {
   private adapters: HotelAdapter[] = [];
 
   constructor() {
+    // Ktemia: unified travel API (flights + hotels), try first for both
+    if (env.ktemiaKey) this.adapters.push(new KtemiaHotelAdapter());
     if (env.stayApiKey) this.adapters.push(new StayApiAdapter());
     if (env.hotelbedsKey && env.hotelbedsSecret) {
       this.adapters.push(new HotelbedsAdapter());
