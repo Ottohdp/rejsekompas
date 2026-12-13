@@ -18,6 +18,16 @@ export type EnvConfig = {
 
   enableExperimentalTravelApis: boolean;
 
+  /**
+   * Failover: how long a provider is skipped after it fails (rate limit, auth,
+   * timeout, HTTP error). Empty answers never trigger a cooldown.
+   */
+  fallbackCooldownSeconds: number;
+
+  /** Comma-separated adapter priority, e.g. "flightapi,aviationstack". */
+  adapterOrderFlights?: string;
+  adapterOrderHotels?: string;
+
   // Cache
   cacheTtlSeconds: number;     // default 300 (5 min)
 };
@@ -38,6 +48,9 @@ export function loadEnv(): EnvConfig {
     makcorpsKey: makcorpsKey ?? undefined,
     ktemiaKey: process.env.KTEMIA_API_KEY ?? undefined,
     enableExperimentalTravelApis: getEnv("ENABLE_EXPERIMENTAL_TRAVEL_APIS", "false") === "true",
+    fallbackCooldownSeconds: Number(getEnv("FALLBACK_COOLDOWN_SECONDS", "900")),
+    adapterOrderFlights: process.env.ADAPTER_ORDER_FLIGHTS || undefined,
+    adapterOrderHotels: process.env.ADAPTER_ORDER_HOTELS || undefined,
     cacheTtlSeconds: Number(getEnv("CACHE_TTL_SECONDS", "300")),
   };
 }

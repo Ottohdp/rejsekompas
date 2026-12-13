@@ -3,7 +3,12 @@ import { scoreAndRankTrip } from "@/lib/scoring";
 import { FlightOffer, HotelOffer, TravelSearchInput } from "@/lib/types";
 import { flightManager } from "@/lib/adapters/flight/manager";
 import { hotelManager } from "@/lib/adapters/hotel/manager";
+import type { AdapterAttempt } from "@/lib/adapters/failover";
 import { env } from "@/lib/config";
+
+function attempted(attempts: AdapterAttempt[]) {
+  return attempts.filter(a => a.outcome !== "skipped").map(a => a.adapter);
+}
 
 export async function searchTrips(input: TravelSearchInput) {
   const allDestinations = listDestinations();
@@ -58,6 +63,8 @@ export async function searchTrips(input: TravelSearchInput) {
   const demoHotelIds = new Set<string>();
   let flightSource = "mock";
   let hotelSource = "mock";
+  let flightAttempts: AdapterAttempt[] = [];
+  let hotelAttempts: AdapterAttempt[] = [];
 
   for (const pair of datePairs.length > 0 ? datePairs : []) {
     if (!tryProviders) {
@@ -84,6 +91,7 @@ export async function searchTrips(input: TravelSearchInput) {
     if (flightResult.items.length > 0 && flightSource === "mock") {
       flightSource = flightResult.adapter;
     }
+    if (flightResult.attempts?.length) flightAttempts = flightResult.attempts;
 
     const hotelResult = await hotelManager.searchHotels({
       destinationId: hotelDestCode,
@@ -98,6 +106,7 @@ export async function searchTrips(input: TravelSearchInput) {
     if (hotelResult.items.length > 0 && hotelSource === "mock") {
       hotelSource = hotelResult.adapter;
     }
+    if (hotelResult.attempts?.length) hotelAttempts = hotelResult.attempts;
   }
 
   // Deduplicate by id (same flight/hotel can appear across date pairs in flex mode)
@@ -139,20 +148,10 @@ export async function searchTrips(input: TravelSearchInput) {
       hotels: hotelSource,
       scraping: false,
       mock: usedMock,
-      // Which adapters were attempted (in priority order)
-      adaptersAttempted: tryProviders ? [
-        ...(env.ktemiaKey ? ["ktemia"] : []),
-        ...(env.aviationStackKey ? ["aviationstack"] : []),
-        ...(env.flightApiKey ? ["flightapi"] : []),
-        "mock",
-      ] : ["mock"],
-      hotelAdaptersAttempted: tryProviders ? [
-        ...(env.ktemiaKey ? ["ktemia"] : []),
-        ...(env.stayApiKey ? ["stayapi"] : []),
-        ...(env.hotelbedsKey ? ["hotelbeds"] : []),
-        ...(env.makcorpsKey ? ["makcorps"] : []),
-        "mock",
-      ] : ["mock"],
+      adaptersAttempted: tryProviders ? attempted(flightAttempts) : ["mock"],
+      hotelAdaptersAttempted: tryProviders ? attempted(hotelAttempts) : ["mock"],
+      flightFailover: flightAttempts,
+      hotelFailover: hotelAttempts,
     },
   };
 }

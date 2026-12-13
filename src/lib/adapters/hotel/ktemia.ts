@@ -214,92 +214,85 @@ export class KtemiaHotelAdapter implements HotelAdapter {
     const pollInterval = 1000; // 1 second
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      try {
-        // Correct endpoint per Ktemia docs: GET /hotels/results?token=...
-        const res = await fetch(`${this.baseUrl}/hotels/results?token=${searchToken}`, {
-          headers: {
-            "X-API-Key": env.ktemiaKey!,
-            Accept: "application/json",
-          },
-        });
+      // Correct endpoint per Ktemia docs: GET /hotels/results?token=...
+      const res = await fetch(`${this.baseUrl}/hotels/results?token=${searchToken}`, {
+        headers: {
+          "X-API-Key": env.ktemiaKey!,
+          Accept: "application/json",
+        },
+      });
 
-        if (!res.ok) {
-          if (res.status === 404) {
-            // Still processing, wait and retry
-            await new Promise((resolve) => setTimeout(resolve, pollInterval));
+      if (!res.ok) {
+        // Preserve polling for a pending search, but stop on explicit NO_RESULTS.
+        if (res.status === 404) {
+          const body = await res.json().catch(() => null);
+          if (body?.error?.code === "NO_RESULTS" || body?.status === "NO_RESULTS" || body?.noResults) return [];
+          await new Promise(resolve => setTimeout(resolve, pollInterval));
+          continue;
+        }
+        throw new Error(`Results HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+
+      // Check if we have actual hotel data
+      if (data.hotels && Array.isArray(data.hotels) && data.hotels.length > 0) {
+        // Booking URLs only come from the details endpoint, which rate-limits hard
+        // (429 after a few rapid calls, no retry-after header). Fetch one at a time and
+        // stop at the first 429: the cheapest hotels keep their booking links, the rest
+        // keep prices but no URL (the UI hides the provider link in that case).
+        const hotels = data.hotels as Record<string, unknown>[];
+        const enriched: Record<string, unknown>[] = [];
+        const head = hotels.slice(0, MAX_DETAIL_LOOKUPS);
+        let stoppedAt = head.length;
+        for (let i = 0; i < head.length; i++) {
+          const h = head[i];
+          const hotelId = String(h.id || "");
+          if (!hotelId) {
+            enriched.push(h);
             continue;
           }
-          throw new Error(`Results HTTP ${res.status}`);
-        }
-
-        const data = await res.json();
-
-        // Check if we have actual hotel data
-        if (data.hotels && Array.isArray(data.hotels) && data.hotels.length > 0) {
-          // Booking URLs only come from the details endpoint, which rate-limits hard
-          // (429 after a few rapid calls, no retry-after header). Fetch one at a time and
-          // stop at the first 429: the cheapest hotels keep their booking links, the rest
-          // keep prices but no URL (the UI hides the provider link in that case).
-          const hotels = data.hotels as Record<string, unknown>[];
-          const enriched: Record<string, unknown>[] = [];
-          const head = hotels.slice(0, MAX_DETAIL_LOOKUPS);
-          let stoppedAt = head.length;
-          for (let i = 0; i < head.length; i++) {
-            const h = head[i];
-            const hotelId = String(h.id || "");
-            if (!hotelId) {
-              enriched.push(h);
+          try {
+            const detailRes = await fetch(
+              `${this.baseUrl}/hotels/details?token=${searchToken}&resultId=${hotelId}`,
+              {
+                headers: {
+                  "X-API-Key": env.ktemiaKey!,
+                  Accept: "application/json",
+                },
+              }
+            );
+            if (detailRes.status === 429) {
+              // Rate-limited: keep this and every remaining hotel, just without a URL.
+              stoppedAt = i;
+              break;
+            }
+            if (detailRes.ok) {
+              const detailData = await detailRes.json();
+              enriched.push({ ...h, _bookingOptions: detailData.bookingOptions });
               continue;
             }
-            try {
-              const detailRes = await fetch(
-                `${this.baseUrl}/hotels/details?token=${searchToken}&resultId=${hotelId}`,
-                {
-                  headers: {
-                    "X-API-Key": env.ktemiaKey!,
-                    Accept: "application/json",
-                  },
-                }
-              );
-              if (detailRes.status === 429) {
-                // Rate-limited: keep this and every remaining hotel, just without a URL.
-                stoppedAt = i;
-                break;
-              }
-              if (detailRes.ok) {
-                const detailData = await detailRes.json();
-                enriched.push({ ...h, _bookingOptions: detailData.bookingOptions });
-                continue;
-              }
-            } catch {
-              // Ignore detail fetch errors, keep original
-            }
-            enriched.push(h);
+          } catch {
+            // Ignore detail fetch errors, keep original
           }
-          return this.normalizeHotels(
-            [...enriched, ...hotels.slice(stoppedAt)],
-            ctx.checkInDate,
-            ctx.checkOutDate,
-            ctx.rooms,
-            ctx.destinationId
-          );
+          enriched.push(h);
         }
-
-        // If we have an explicit NO_RESULTS flag
-        if (data.noResults || data.status === "NO_RESULTS") {
-          return [];
-        }
-
-        // Still processing, wait and retry
-        await new Promise((resolve) => setTimeout(resolve, pollInterval));
-      } catch {
-        // If it's the last attempt, return empty array
-        if (attempt === maxAttempts) {
-          return [];
-        }
-        // Otherwise wait and retry
-        await new Promise((resolve) => setTimeout(resolve, pollInterval));
+        return this.normalizeHotels(
+          [...enriched, ...hotels.slice(stoppedAt)],
+          ctx.checkInDate,
+          ctx.checkOutDate,
+          ctx.rooms,
+          ctx.destinationId
+        );
       }
+
+      // If we have an explicit NO_RESULTS flag
+      if (data.noResults || data.status === "NO_RESULTS") {
+        return [];
+      }
+
+      // Still processing, wait and retry
+      await new Promise((resolve) => setTimeout(resolve, pollInterval));
     }
 
     return [];

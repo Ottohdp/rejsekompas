@@ -1,10 +1,9 @@
-// Manager that tries hotel adapters in order:
-// 1. StayAPI (free, 50 requests)
-// 2. Hotelbeds (free eval, 50/day)
-// 3. Makcorps (if configured)
-// 4. Mock data (always available fallback)
+// Manager that tries hotel adapters in order, with failover:
+//   Ktemia → StayAPI → Hotelbeds → Makcorps → mock (always last)
 //
+// See ../failover for error classification, cooldowns and priority overrides.
 import { HotelAdapter, SearchResult, HotelOffer } from "@/lib/adapters/base";
+import { AdapterChain, resolveAdapterOrder } from "@/lib/adapters/failover";
 import { StayApiAdapter } from "@/lib/adapters/hotel/stayapi";
 import { HotelbedsAdapter } from "@/lib/adapters/hotel/hotelbeds";
 import { MakcorpsAdapter } from "@/lib/adapters/hotel/makcorps";
@@ -12,56 +11,58 @@ import { KtemiaHotelAdapter } from "@/lib/adapters/hotel/ktemia";
 import { mockHotelOffers } from "@/lib/mockOffers";
 import { env } from "@/lib/config";
 import { TravelSearchInput } from "@/lib/types";
-import { logger, withTimeout } from "@/lib/utils";
+
+export type HotelSearchInput = {
+  destinationId?: string | null;
+  /** Human destination name (e.g. "Gran Canaria") — some APIs resolve by name, not code. */
+  destinationName?: string | null;
+  checkInDate: string;
+  checkOutDate: string;
+  adults?: number;
+  rooms?: number;
+};
 
 export class HotelAdapterManager {
-  private adapters: HotelAdapter[] = [];
+  private chain: AdapterChain<HotelAdapter, HotelSearchInput, HotelOffer>;
 
   constructor() {
     // Ktemia: unified travel API (flights + hotels), try first for both
-    if (env.ktemiaKey) this.adapters.push(new KtemiaHotelAdapter());
-    if (env.stayApiKey) this.adapters.push(new StayApiAdapter());
+    const registered: HotelAdapter[] = [];
+    if (env.ktemiaKey) registered.push(new KtemiaHotelAdapter());
+    if (env.stayApiKey) registered.push(new StayApiAdapter());
     if (env.hotelbedsKey && env.hotelbedsSecret) {
-      this.adapters.push(new HotelbedsAdapter());
+      registered.push(new HotelbedsAdapter());
     }
-    if (env.makcorpsKey) this.adapters.push(new MakcorpsAdapter());
-    this.adapters.push(new MockHotelAdapter());
+    if (env.makcorpsKey) registered.push(new MakcorpsAdapter());
+    registered.push(new MockHotelAdapter());
+
+    this.chain = new AdapterChain<HotelAdapter, HotelSearchInput, HotelOffer>({
+      label: "hotels",
+      adapters: resolveAdapterOrder(registered, env.adapterOrderHotels),
+      call: (adapter, input) => adapter.searchHotels(input),
+      isValidItem: ({ priceBasisDKKPerRoom: price }) => Number.isFinite(price) && price > 0,
+      cooldownSeconds: env.fallbackCooldownSeconds,
+    });
   }
 
-  async searchHotels(input: {
-    destinationId?: string | null;
-    destinationName?: string | null;
-    checkInDate: string;
-    checkOutDate: string;
-    adults?: number;
-    rooms?: number;
-  }): Promise<SearchResult<HotelOffer>> {
-    let lastError: string | undefined;
+  /** Adapter names in the order they will be tried. */
+  order(): string[] {
+    return this.chain.order();
+  }
 
-    for (const adapter of this.adapters) {
-      try {
-        // Timeout wrapper: 15s for all adapters
-        const result = await withTimeout(adapter.searchHotels(input), 15000, `${adapter.name} hotels`);
+  /** Adapters currently parked after a failure, with the remaining cooldown. */
+  parked() {
+    return this.chain.parked();
+  }
 
-        const items = result.items.filter(
-          ({ priceBasisDKKPerRoom: price }) => Number.isFinite(price) && price > 0
-        );
-        if (items.length > 0) {
-          return { ...result, items };
-        }
-        if (result.error) lastError = result.error;
-      } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : String(e);
-        logger.error(`HotelAdapterManager - ${adapter.name} failed: ${msg}`);
-        lastError = msg;
-      }
-    }
+  /** Drop all cooldowns (used by tests and an explicit manual retry). */
+  reset(): void {
+    this.chain.reset();
+  }
 
-    const mockResult = await new MockHotelAdapter().searchHotels(input);
-    return {
-      ...mockResult,
-      error: lastError ? `All adapters empty/failed. Last: ${lastError}` : undefined,
-    };
+  async searchHotels(input: HotelSearchInput): Promise<SearchResult<HotelOffer>> {
+    const { result } = await this.chain.run(input);
+    return result;
   }
 }
 

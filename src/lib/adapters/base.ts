@@ -37,6 +37,8 @@ export interface SearchResult<T> {
   adapter: string;
   usedMock: boolean;
   error?: string;
+  /** Every adapter the failover chain tried, in order, with the outcome. */
+  attempts?: import("@/lib/adapters/failover").AdapterAttempt[];
 }
 
 export type FlightOffer = import("@/lib/types").FlightOffer;

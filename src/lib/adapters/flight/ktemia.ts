@@ -163,86 +163,79 @@ export class KtemiaFlightAdapter implements FlightAdapter {
     const pollInterval = 1000; // 1 second
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      try {
-        // Correct endpoint per Ktemia docs: GET /flights/results?token=...
-        const res = await fetch(`${this.baseUrl}/flights/results?token=${searchToken}`, {
-          headers: {
-            "X-API-Key": env.ktemiaKey!,
-            Accept: "application/json",
-          },
-        });
+      // Correct endpoint per Ktemia docs: GET /flights/results?token=...
+      const res = await fetch(`${this.baseUrl}/flights/results?token=${searchToken}`, {
+        headers: {
+          "X-API-Key": env.ktemiaKey!,
+          Accept: "application/json",
+        },
+      });
 
-        if (!res.ok) {
-          if (res.status === 404) {
-            // Still processing, wait and retry
-            await new Promise((resolve) => setTimeout(resolve, pollInterval));
+      if (!res.ok) {
+        // Preserve polling for a pending search, but stop on explicit NO_RESULTS.
+        if (res.status === 404) {
+          const body = await res.json().catch(() => null);
+          if (body?.error?.code === "NO_RESULTS" || body?.status === "NO_RESULTS" || body?.noResults) return [];
+          await new Promise(resolve => setTimeout(resolve, pollInterval));
+          continue;
+        }
+        throw new Error(`Results HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+
+      // Check if we have actual flight data
+      if (data.flights && Array.isArray(data.flights) && data.flights.length > 0) {
+        // Booking URLs only come from the details endpoint, which rate-limits hard
+        // (429 after ~4 rapid calls, no retry-after header). Fetch one at a time and
+        // stop at the first 429: the cheapest results keep their booking links, the
+        // rest keep prices but no URL (the UI hides the provider link in that case).
+        const flights = data.flights as Record<string, unknown>[];
+        const enriched: Record<string, unknown>[] = [];
+        const head = flights.slice(0, MAX_DETAIL_LOOKUPS);
+        let stoppedAt = head.length;
+        for (let i = 0; i < head.length; i++) {
+          const f = head[i];
+          const flightId = String(f.id || "");
+          if (!flightId) {
+            enriched.push(f);
             continue;
           }
-          throw new Error(`Results HTTP ${res.status}`);
-        }
-
-        const data = await res.json();
-
-        // Check if we have actual flight data
-        if (data.flights && Array.isArray(data.flights) && data.flights.length > 0) {
-          // Booking URLs only come from the details endpoint, which rate-limits hard
-          // (429 after ~4 rapid calls, no retry-after header). Fetch one at a time and
-          // stop at the first 429: the cheapest results keep their booking links, the
-          // rest keep prices but no URL (the UI hides the provider link in that case).
-          const flights = data.flights as Record<string, unknown>[];
-          const enriched: Record<string, unknown>[] = [];
-          const head = flights.slice(0, MAX_DETAIL_LOOKUPS);
-          let stoppedAt = head.length;
-          for (let i = 0; i < head.length; i++) {
-            const f = head[i];
-            const flightId = String(f.id || "");
-            if (!flightId) {
-              enriched.push(f);
+          try {
+            const detailRes = await fetch(
+              `${this.baseUrl}/flights/details?token=${searchToken}&resultId=${flightId}`,
+              {
+                headers: {
+                  "X-API-Key": env.ktemiaKey!,
+                  Accept: "application/json",
+                },
+              }
+            );
+            if (detailRes.status === 429) {
+              // Rate-limited: keep this and every remaining flight, just without a URL.
+              stoppedAt = i;
+              break;
+            }
+            if (detailRes.ok) {
+              const detailData = await detailRes.json();
+              enriched.push({ ...f, _bookingOptions: detailData.bookingOptions });
               continue;
             }
-            try {
-              const detailRes = await fetch(
-                `${this.baseUrl}/flights/details?token=${searchToken}&resultId=${flightId}`,
-                {
-                  headers: {
-                    "X-API-Key": env.ktemiaKey!,
-                    Accept: "application/json",
-                  },
-                }
-              );
-              if (detailRes.status === 429) {
-                // Rate-limited: keep this and every remaining flight, just without a URL.
-                stoppedAt = i;
-                break;
-              }
-              if (detailRes.ok) {
-                const detailData = await detailRes.json();
-                enriched.push({ ...f, _bookingOptions: detailData.bookingOptions });
-                continue;
-              }
-            } catch {
-              // Ignore detail fetch errors, keep original
-            }
-            enriched.push(f);
+          } catch {
+            // Ignore detail fetch errors, keep original
           }
-          return this.normalizeFlights([...enriched, ...flights.slice(stoppedAt)], destinationId);
+          enriched.push(f);
         }
-
-        // If we have an explicit NO_RESULTS flag
-        if (data.noResults || data.status === "NO_RESULTS") {
-          return [];
-        }
-
-        // Still processing, wait and retry
-        await new Promise((resolve) => setTimeout(resolve, pollInterval));
-      } catch {
-        // If it's the last attempt, return empty array
-        if (attempt === maxAttempts) {
-          return [];
-        }
-        // Otherwise wait and retry
-        await new Promise((resolve) => setTimeout(resolve, pollInterval));
+        return this.normalizeFlights([...enriched, ...flights.slice(stoppedAt)], destinationId);
       }
+
+      // If we have an explicit NO_RESULTS flag
+      if (data.noResults || data.status === "NO_RESULTS") {
+        return [];
+      }
+
+      // Still processing, wait and retry
+      await new Promise((resolve) => setTimeout(resolve, pollInterval));
     }
 
     return [];
