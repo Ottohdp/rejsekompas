@@ -4,7 +4,7 @@
 
 I `npm run dev`: vælg faste datoer, 1–4 voksne og 1–2 værelser under **Flere søgevalg**. Åbn **Sammenlign hotelpriser**. Vælg et hotelområde eller **Alle områder** og klik **Hent priser**. Lad fanen være åben. Hotelområdet er et selvstændigt filter, så du også kan vælge byer, der ikke findes i demorejserne. **Stop søgning** eller luk panelet for at stoppe køen. **Gem resultater som JSON** gemmer også manglende match og fejl. Ændringer i rejseformularen nulstiller panelet.
 
-Kataloget i `src/lib/hotels.json` indeholder 100 offentlige overnatningssteder i 46 områder fordelt på Italien, Frankrig, Spanien, Portugal og Marokko. Ikke alle steder er klassiske hoteller. Priser vises i EUR for det valgte ophold, uden fly. En række uden pris betyder ikke nødvendigvis udsolgt. Kilden kan have andre datoer, en anden belægning eller en sidestruktur vi ikke kan kontrollere. Skat lægges aldrig automatisk til. Tjek altid afbestilling, måltider og slutpris på kildesiden.
+Kataloget i `src/lib/hotels.json` indeholder 107 offentlige overnatningssteder i 50 områder, fordelt på Italien (71), Frankrig (18), Spanien (10), Portugal (1), Marokko (4), Grækenland (2), Saint-Martin (1). Ikke alle steder er klassiske hoteller. Priser vises i EUR for det valgte ophold, uden fly. En række uden pris betyder ikke nødvendigvis udsolgt. Kilden kan have andre datoer, en anden belægning eller en sidestruktur vi ikke kan kontrollere. Skat lægges aldrig automatisk til. Tjek altid afbestilling, måltider og slutpris på kildesiden.
 
 `POST /api/hotel-rates` læser én offentlig Octorate-side pr. opslag. Kun hotel-id'er i kataloget accepteres; ingen eksterne URL'er fra klienten. Ingen viderestilling, login eller booking. Mindst to sekunder mellem nye opslag, ét ad gangen pr. serverproces, 15 minutters cache, højst 150 cacheposter og pause ved blokering eller serverfejl. Funktionen er ikke åben i produktionsbuildet. Offentlig genudgivelse er ikke afklaret.
 
@@ -15,6 +15,47 @@ Find et offentligt Octorate-link fra overnatningsstedet. Kontrollér navn, adres
 ### Kandidater til næste udvidelse (ikke med i de 100)
 
 Syv yderligere id'er fra den spanske søgning mangler pristest: `367407` (Mallorca), `551189` (Valencia), `119390` og `758953` (Barcelona), `342390` og `118934` (Sevilla), `107526` (Salamanca). Kontrollér især, om grupper eller søsterhoteller er dubletter. Et bookinglink alene er ikke en verificeret pris.
+
+**Afvist ved pristest (14. december 2026):** `367407` Finca Es Cabàs, `551189` Nanit Valencia, `119390` Casa Consell Group, `118934` Hostel Central Sevilla og `107526` havde ingen egne priser for10.–17. juli 2027 — enten nul egne kort eller kun `.OtherSolution`. `758953` og `342390` havde priser og kom med nedenfor.
+
+## Sol og strand · 7 nye overnatningssteder · 14. december 2026
+
+Kataloget er udvidet fra100 til107 med syv steder valgt for sol og strand. Alle syv er læst levende gennem `readRates` mod den rigtige Octorate-side for 10.–17. juli 2027 (højsæson), 2 voksne, 1 værelse:
+
+| id | Sted | By | Land |
+|---|---|---|---|
+| `38630` | Danaos | Chania | GR |
+| `505522` | Poco Loco Hotel | Chania | GR |
+| `291630` | Koho Sxm (Ex Hevea Hotel) | Grand Case | MF |
+| `984196` | Miostello Lifestyle Riad Marrakech | Marrakech | MA |
+| `699275` | Tra Cielo e Mare | Vieste | IT |
+| `758953` | Hostemplo SAGRADA FAMILIA | Barcelona | ES |
+| `342390` | CH Apartments Boutique | Sevilla | ES |
+
+Danaos ligger på havfronten ved Nea Chora i Chania, Koho Sxm10 meter fra stranden i Grand Case, Tra Cielo e Mare med havudsigt i Vieste på Apuliens kyst, og Hostemplo ved Sagrada Familia i Barcelona. Miostello er en riad i Marrakech med pool og tagterrasse — sol, men ingen strand. Sevilla og Chania er byer, hvor stranden er en køretur væk.
+
+**Én udvidelse i parseren.** `758953` bruger option-teksten `1 Room/s` i stedet for `1 Room`. `readRates` accepterer nu begge og afviser stadig `1 Bed`, `1 Roomx`, `Rooms`, `2 Room` og `1 Room/s x`. Varianten har sin egen test i `hotelCatalog.test.ts`. Ingen anden kontrol er lempet.
+
+**Afvist:** `868849` 9-Pasquini i Ostia havde nul priser for alle datoer, og alle52 kort lå under `.OtherSolution`. Et bookinglink alene er ikke en verificeret pris.
+
+**Kontrol:** `npm test` (139 tests), `npm run test:live` (7 levende mod Octorate, udeladt fra `npm test`), `npx tsc --noEmit`, `npm run lint`, `npm run build`. Live-testen ligger i `src/lib/hotelRates.live.test.ts` med `vitest.live.config.ts`; `npm run test:sunsetlive` er uændret og dækker sunset-platformen.
+
+## Sol og strand · 6 nye byer på sunset-platformen · ikke verificeret
+
+En scanning af navne i mønsteret `<by>-hotel.{org,com,net}` fandt seks stranddestinationer ud over de ni byer, som alle har samme `js-hotellist-hotels`-struktur og samme robots.txt (`Allow: /`):
+
+| By | Domæne | dest_id |
+|---|---|---|
+| Kefalonia | kefalonia-hotel.net | 32248 |
+| Porec | porec-hotel.com | 27017 |
+| El Gouna | el-gouna-hotel.com | 12251 |
+| Phuket | phuket-hotel.org | 18100 |
+| Playa del Carmen | playa-del-carmen-hotel.com | 18076 |
+| Slovenien | slovenia-hotel.com | mangler |
+
+Ingen af dem er med i `SUNSET_CITIES`, og priser er ikke hentet. Årsagen er at platformen svarer `{"bot":1}` på `/check/` for alle byer — også København og Lissabon, som virkede tidligere samme dag. Scanningen brugte omkring1.300 kald og udløste en rate-limit, der endnu ikke er kølet af. Kefalonia, Porec og El Gouna er en tredje generation med bot-check i `/check/`; Phuket, Playa del Carmen og Slovenien er ukendte generationer.
+
+Vigtigst: **rate-limits på kilden skal respekteres.** Verificér med `npm run test:sunsetlive`, inden nye byer føjes til `SUNSET_CITIES`. En by der ikke giver priser i en levende kørsel, hører ikke hjemme i kataloget.
 
 ## Hotelpriser i 9 byer · sunset-platformen · 14. december 2026
 

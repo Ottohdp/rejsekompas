@@ -48,7 +48,10 @@ export function readRates(html: string, input: TravelSearchInputDTO, hotel: Prop
       if (scope !== "Amount" || !/^2x /i.test(label) || !clean(card.text).includes("Book together")) continue;
       if (/(?:\bper\b|\/)\s*(?:room|guest|person|adult|night|bed)\b/i.test(clean(price.parentNode.structuredText).replace(/Avg \/ Night €\d+\.\d{2}/, ""))) continue;
     } else {
-      const single = card.querySelectorAll('option[value="1"]').some(o => clean(o.text) === "1 Room");
+      // The engine labels the selector either "1 Room" or "1 Room/s" depending
+      // on the property. Both mean a single room; anything else stays rejected.
+      const single = card.querySelectorAll('option[value="1"]')
+        .some(o => /^(?:1 Room|1 Room\/s)$/.test(clean(o.text)));
       if (input.rooms !== 1 || /^\d+x /i.test(label) || card.text.includes("Book together") ||
           !(single || (card.text.includes("Only 1 Room Left!") && card.text.includes("Continue")))) continue;
     }

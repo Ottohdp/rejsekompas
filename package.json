@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:livepilot": "vitest run --config vitest.livepilot.config.ts",
-    "test:sunsetlive": "vitest run --config vitest.sunsetlive.config.ts"
+    "test:sunsetlive": "vitest run --config vitest.sunsetlive.config.ts",
+    "test:live": "vitest run --config vitest.live.config.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

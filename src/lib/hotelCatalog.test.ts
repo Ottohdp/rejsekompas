@@ -48,6 +48,16 @@ it("requires a joint rate for two rooms and treats omitted tax as unknown", () =
   expect(readRates(header + total, group, property)).toMatchObject({ amountEUR: 571.80, taxEUR: null });
 });
 
+// The booking engine labels the single-room selector "1 Room" on most
+// properties and "1 Room/s" on others. Both are accepted; nothing else is.
+it("accepts the alternate single-room label and rejects lookalikes", () => {
+  expect(readRates(header + card.replace("1 Room", "1 Room/s"), defaults, property))
+    .toMatchObject({ amountEUR: 571.80, nights: 7, label: "Double Room" });
+  for (const label of ["1 Bed", "1 Roomx", "Rooms", "2 Room", "1 Room/s x"]) {
+    expect(readRates(header + card.replace("1 Room", label), defaults, property)).toBeNull();
+  }
+});
+
 import { POST } from "@/app/api/hotel-rates/route";
 const post = (hotelId: string, extra = {}) => POST(new Request("http://localhost/api/hotel-rates", {
   method: "POST", headers: { "content-type": "application/json" },
