@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { byCity, hotels, type Property } from "@/lib/hotelCatalog";
 import type { Rate } from "@/lib/hotelRates";
-import type { SearchFormValues } from "./defaults";
+import TripEstimate, { type PriceProps } from "./TripEstimate";
 
 const areas = Array.from(new Set(hotels.map(h => h.city))).sort((a,b) => a.localeCompare(b, "da"));
 const euros = (n: number) => `${n.toLocaleString("da-DK", { minimumFractionDigits: 2 })} EUR`;
@@ -15,7 +15,7 @@ function pause(ms: number, signal: AbortSignal) {
   });
 }
 
-export default function HotelCatalog({ values }: { values: SearchFormValues }) {
+export default function HotelCatalog({ values, flight }: PriceProps) {
   const [city, setCity] = useState(byCity(values.destinationQuery)[0]?.city ?? "");
   const [rows, setRows] = useState<Row[]>([]);
   const [running, setRunning] = useState(false);
@@ -71,7 +71,7 @@ export default function HotelCatalog({ values }: { values: SearchFormValues }) {
 
   return <details className="mt-4 border-t pt-3 text-sm" onToggle={e => { if (!e.currentTarget.open) stop(); }}>
     <summary className="cursor-pointer font-semibold">Sammenlign hotelpriser · {hotels.length} overnatningssteder</summary>
-    <p className="my-2">{departureDate} → {returnDate} · Voksne: {travelersAdults} · Værelser: {rooms}. Kun ophold, uden fly og budgetfilter.</p>
+    <p className="my-2">{departureDate} → {returnDate} · Voksne: {travelersAdults} · Værelser: {rooms}. Hotelpriser uden budgetfilter.</p>
     <div className="flex flex-wrap items-end gap-3">
       <label className="min-w-0">Hotelområde
         <select className="block w-full rounded-lg border p-2" disabled={running} value={city}
@@ -99,6 +99,7 @@ export default function HotelCatalog({ values }: { values: SearchFormValues }) {
       <p>{rate.label} · {rate.taxEUR === null ? "Turistskat ikke oplyst" : `Oplyst turistskat: ${euros(rate.taxEUR)} (tjek om inkluderet)`}</p>
       <a className="underline" href={source} target="_blank" rel="noreferrer">Se søgning hos stedet</a>
       {fetchedAt && ` · Hentet ${new Date(fetchedAt).toLocaleString("da-DK")}`}
+      <TripEstimate values={values} flight={flight} city={hotel.city} nights={rate.nights} amount={rate.amountEUR} />
     </li>)}</ol>
   </details>;
 }

@@ -1,14 +1,15 @@
 import { useState } from "react";
 import type { SearchFormValues } from "./defaults";
-import type { parseMonth } from "@/lib/airhint";
+import type { Flight } from "./TripEstimate";
 
-type Result = { exact: boolean; rows: ReturnType<typeof parseMonth>; source: string; fetchedAt: string };
+type Result = { exact: boolean; rows: Flight[]; source: string; fetchedAt: string };
 
-export default function FlightExamples({ values }: { values: SearchFormValues }) {
+export default function FlightExamples({ values, onFlight }: { values: SearchFormValues; onFlight: (flight?: Flight) => void }) {
   const [result, setResult] = useState<Result>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function lookup() {
+    onFlight(undefined);
     setBusy(true);
     setError("");
     setResult(undefined);
@@ -18,7 +19,13 @@ export default function FlightExamples({ values }: { values: SearchFormValues })
       });
       if (response.status === 400) return setError("Tjek by, datoer og afgang fra CPH, BLL eller AAL.");
       if (!response.ok) throw new Error();
-      setResult(await response.json());
+      const data: Result = await response.json();
+      const route = `https://deals.airhint.com/cheapest-deals/return/${values.fromAirportCode}/LIS/${Number(values.departureDate.slice(5, 7))}`;
+      if (values.destinationQuery === "Lissabon" && data.exact && data.source === route) {
+        onFlight(data.rows.filter(row => row.depart === values.departureDate && row.back === values.returnDate &&
+          Number.isSafeInteger(row.eur) && row.eur > 0).sort((a, b) => a.eur - b.eur)[0]);
+      }
+      setResult(data);
     } catch { setError("AirHint kunne ikke læses. Prøv igen senere."); }
     finally { setBusy(false); }
   }
@@ -26,7 +33,7 @@ export default function FlightExamples({ values }: { values: SearchFormValues })
     <button className="font-semibold underline underline-offset-4" type="button" disabled={busy} onClick={lookup}>
       {busy ? "Henter …" : "Hent flypriser fra AirHint"}
     </button>
-    <p className="mt-2">Kun tur/retur. Priserne er ikke bekræftet for dit selskab. Hotel og øvrige filtre indgår ikke.</p>
+    <p className="mt-2">Kun tur/retur. Priserne er ikke bekræftet for dit selskab. Øvrige filtre indgår ikke.</p>
     <div aria-live="polite">
       {error && <p>{error}</p>}
       {result && <>

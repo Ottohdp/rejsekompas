@@ -1,5 +1,16 @@
 # Webpriser uden rejse-API · 13. december 2026
 
+## Hotelby og fly + hotel · kun lokal udvikling
+
+Vælg **Faste datoer** og en **Hotelby**. Valget udfylder destinationen. Klik **Hent priser fra Sunset** for at se fra-priser i DKK for hele opholdet, billigste først. Der søges på 1–30 nætter og 1–6 voksne. Sunset modtager datoer og voksne, men ikke en værelsesfordeling. Derfor tillader formularen kun ét værelse. Kontrollér belægning og afgifter ved kilden. Mangler antallet af nætter, vises kun hotelprisen med en advarsel. Afvigende antal nætter udelades.
+
+**Lissabon** er det eneste overlap med de aktuelle flyruter. Klik **Hent flypriser fra AirHint** (CPH, BLL eller AAL) og hent hotelpriser i valgfri rækkefølge:
+
+- **Hent hotelpris fra INT Lisboa Suites** eller **Sammenlign hotelpriser → Lissabon**: Octorate og AirHint er begge i EUR. Det samme sted kan optræde i begge opslag. Hvert overslag omfatter kun ét ophold.
+- **Hent priser fra Sunset**: Indtast selv **Din kurs (DKK pr. EUR)**, når både fly og ophold matcher. Uden positiv kurs vises ingen sum i DKK. Kursen bruges kun i browseren.
+
+Overslaget bruger den laveste viste tur/retur-pris på præcis den valgte rute og begge datoer gange antal voksne plus hotelprisen én gang for hele selskabet. AirHint bekræfter ikke, at alle kan flyve til samme pris. Alternative datoer tæller aldrig med. Ændringer i rejseformularen rydder opslagene. Priserne er vejledende og kan ikke bookes samlet. Bagage og skat kan mangle. Opslagene påvirker ikke **Søg rejser**, budgetfiltrering eller rangering.
+
 ## Sammenlign hotelpriser · lokal udvikling
 
 I `npm run dev`: vælg faste datoer, 1–4 voksne og 1–2 værelser under **Flere søgevalg**. Åbn **Sammenlign hotelpriser**. Vælg et hotelområde eller **Alle områder** og klik **Hent priser**. Lad fanen være åben. Hotelområdet er et selvstændigt filter, så du også kan vælge byer, der ikke findes i demorejserne. **Stop søgning** eller luk panelet for at stoppe køen. **Gem resultater som JSON** gemmer også manglende match og fejl. Ændringer i rejseformularen nulstiller panelet.
@@ -100,7 +111,7 @@ Før test: direkte sælger, pakkerejse, søgemaskine og til sidst pristabel. Eft
 
 ## Hotelpriser i Lissabon · lokal udvikling
 
-Skriv **Lissabon**, brug faste datoer, og angiv voksne og værelser under **Flere søgevalg**. Klik **Hent hotelpris fra INT Lisboa Suites**. Søgeresultatet er separat fra fly, budget, filtre og demoforslag. Det er en personlig afprøvning, ikke en tilladelse til offentlig genudgivelse. Hotel Mundial frabeder sig crawling af bookingtrinnene; integrationen læser i stedet INT Lisboa Suites' offentlige hotelresultat.[51][55]
+Skriv **Lissabon**, brug faste datoer, og angiv voksne og værelser under **Flere søgevalg**. Klik **Hent hotelpris fra INT Lisboa Suites**. Hotelprisen vises separat, med et ekstra overslag ved præcist flymatch. Det er en personlig afprøvning, ikke en tilladelse til offentlig genudgivelse. Hotel Mundial frabeder sig crawling af bookingtrinnene; integrationen læser i stedet INT Lisboa Suites' offentlige hotelresultat.[51][55]
 
 `POST /api/hotel-example` er kun aktiv i udvikling. Ét HTML-opslag hos Octorate med hotel-id, ankomst, afrejse, sprog og voksne uden børn. Siden foreslår selv værelsesantal: Accepter kun ét dobbeltværelse til 1–2 voksne eller et udtrykkeligt samlet tilbud på to dobbeltværelser til 3–4 voksne. Ved ukendt format, anden prisplan eller uoverensstemmende antal vises ingen pris. Turistskat holdes separat. 15 minutters cache, højst 12 forskellige opslag pr. cachevindue pr. serverproces, pause ved netværksfejl. Ingen reservation eller kald til en rejse-API.
 

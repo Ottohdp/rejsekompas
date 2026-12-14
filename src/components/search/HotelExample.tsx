@@ -1,11 +1,11 @@
 import { useState } from "react";
-import type { SearchFormValues } from "./defaults";
+import TripEstimate, { type PriceProps } from "./TripEstimate";
 import type { parseStay } from "@/lib/lisbonHotel";
 
 type Result = { stay: ReturnType<typeof parseStay>; fetchedAt: string; source: string };
 const euros = (amount: number) => `${amount.toLocaleString("da-DK")} EUR`;
 
-export default function HotelExample({ values }: { values: SearchFormValues }) {
+export default function HotelExample({ values, flight }: PriceProps) {
   const [result, setResult] = useState<Result>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -41,6 +41,7 @@ export default function HotelExample({ values }: { values: SearchFormValues }) {
           <p>Dobbeltværelse med eget bad · uden måltider · ikke refunderbart.</p>
           <p>Hotellet oplyser turistskat på {euros(stay.taxEUR)}. Tjek hos hotellet, om den er inkluderet.</p>
           <p>Vejledende hotelpris uden fly. Ikke en bekræftet slutpris.</p>
+          <TripEstimate values={values} flight={flight} city="Lissabon" nights={stay.nights} amount={stay.amountEUR} />
         </> : <p>Kunne ikke bekræfte en pris for dit valg. Det betyder ikke nødvendigvis, at hotellet er udsolgt.</p>}
         <p className="mt-2"><a className="underline" href={result.source} target="_blank" rel="noreferrer">Se søgningen hos INT Lisboa Suites</a>
           {` · Hentet ${new Date(result.fetchedAt).toLocaleString("da-DK")}`}</p>
