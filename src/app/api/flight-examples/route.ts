@@ -1,3 +1,10 @@
+/**
+ * Flight price examples — development-only endpoint.
+ *
+ * Returns example flight prices from AirHint for a given route and date.
+ * Only available in development (returns 404 in production).
+ * Never feeds these rows to scoring; they are for UI comparison only.
+ */
 import { parseMonth } from "@/lib/airhint";
 import { hotelAirport } from "@/lib/hotelFlights";
 import { EXTERNAL_DESTINATION_CODES, listDestinations } from "@/lib/mockOffers";

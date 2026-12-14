@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <!-- Krabi: klipper, hav, strand -->
+  <rect width="800" height="600" fill="#e6f3ff"/>
+  <path d="M0 340 Q200 300 400 380 Q600 360 800 340 L800 600 L0 600 Z" fill="#1e6f9e"/>
+  <path d="M0 340 Q200 300 400 380 Q600 360 800 340" fill="none" stroke="#0f4c75" stroke-width="3"/>
+  <circle cx="700" cy="110" r="45" fill="#ffd966"/>
+  <path d="M150 450 Q150 250 180 400 Q210 450 180 480 Q150 450 150 450 Z" fill="#5d4037"/>
+  <path d="M170 420 L160 380 L180 360 L190 400" fill="#3e2723"/>
+  <path d="M300 500 Q320 300 350 480 Q380 520 350 500 Z" fill="#4e342e"/>
+  <path d="M400 440 Q420 320 450 420 Q480 460 450 440 Z" fill="#3e2723" opacity="0.8"/>
+</svg>

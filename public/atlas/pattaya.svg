@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <!-- Pattaya: strand, hav, skyline -->
+  <rect width="800" height="600" fill="#b2ebf2"/>
+  <path d="M0 340 Q400 300 800 320 L800 600 L0 600 Z" fill="#00acc1"/>
+  <path d="M0 340 Q400 300 800 320" fill="none" stroke="#006064" stroke-width="2"/>
+  <circle cx="700" cy="100" r="40" fill="#ffeb3b"/>
+  <rect x="550" y="250" width="40" height="100" fill="#37474f"/>
+  <rect x="590" y="220" width="40" height="130" fill="#37474f"/>
+  <rect x="630" y="260" width="40" height="90" fill="#37474f"/>
+  <rect x="670" y="240" width="40" height="110" fill="#37474f"/>
+  <rect x="150" y="400" width="60" height="150" fill="#263238"/>
+  <rect x="230" y="380" width="60" height="170" fill="#263238"/>
+</svg>

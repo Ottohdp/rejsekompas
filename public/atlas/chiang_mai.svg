@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <!-- Chiang Mai: bjerge, tempel, skov -->
+  <rect width="800" height="600" fill="#f3e5f2"/>
+  <path d="M0 400 Q200 250 400 350 Q600 220 800 380 L800 600 L0 600 Z" fill="#7e57c2"/>
+  <path d="M0 400 Q200 250 400 350 Q600 220 800 380" fill="none" stroke="#4527a0" stroke-width="2"/>
+  <circle cx="700" cy="90" r="35" fill="#fff176"/>
+  <path d="M300 500 Q350 300 400 450 Q450 300 500 500 Z" fill="#3e2723"/>
+  <path d="M380 400 L400 250 L420 400" fill="#212121"/>
+  <circle cx="400" cy="300" r="20" fill="#ffab00"/>
+</svg>

@@ -11,7 +11,7 @@ export function DestinationAtlas({ onChoose }: { onChoose: (name: string) => voi
       <div className="atlas-spread">
         <figure><Image src={`/atlas/${leaf.slug}.svg`} alt={leaf.plate} fill priority sizes="(max-width: 700px) 100vw, 55vw" /></figure>
         <div className="atlas-sheet" aria-live="polite">
-          <span className="travel-eyebrow">BLAD 0{index + 1} / 04 · {leaf.region}</span>
+          <span className="travel-eyebrow">BLAD 0{index + 1} / {String(atlasLeaves.length).padStart(2, "0")} · {leaf.region}</span>
           <h2>{leaf.title}</h2><p>{leaf.words}</p>
           <button type="button" className="atlas-choose" onClick={() => onChoose(leaf.title)}>Vælg {leaf.title}<span aria-hidden="true"> ↘</span></button>
         </div>

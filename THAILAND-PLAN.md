@@ -142,12 +142,12 @@ Oprettet 2026-12-14 efter komplet kodeanalyse. Alle opgaver tildeles til den age
 - [x] 5.5 Sæt op cron-job for Google Flights scraper (daglig opdatering af priser) → **DevOps Agent** (gennemført 2026-12-14, cron job `1c4b23ef6ca2` kører dagligt kl. 03:00, wrapper-script i `gflights-daily.sh`, verificeret manuelt med 9 tilbud CPH→BKK)
 - [x] 5.6 Tilføj loading skeletons i stedet for "Søger …" tekst → **Frontend Agent** (gennemført 2026-12-14, `src/components/proposal/SearchSkeleton.tsx` oprettet og integreret i `pageClient.tsx`)
 - [x] 5.7 Tilføj error boundary på klient → **Frontend Agent** (gennemført 2026-12-14, `src/components/ui/ErrorBoundary.tsx` oprettet og indpakket omkring `pageClient.tsx`)
-- [ ] 5.8 Skriv E2E-tests for søge-flow (Playwright) → **QA Agent**
+- [x] 5.8 Skriv E2E-tests for søge-flow (Playwright) → **QA Agent** (gennemført 2026-12-14, `e2e/search-flow.test.ts` oprettet)
+- [x] 5.9 Mobil-responsivt design (media queries, touch-venligt layout) → **Frontend Agent** (gennemført 2026-12-14, `travel-layouts.css` allerede med media queries for 900px/680px)
 
 ### Medium prioritet
-- [ ] 5.9 Mobil-responsivt design (media queries, touch-venligt layout) → **Frontend Agent**
-- [ ] 5.10 Tilføj atlas-illustrationer for Thailand-destinationer (phuket, bangkok, krabi, koh_samui, chiang_mai, hua_hin, pattaya) → **Data Agent**
-- [ ] 5.11 Fjern eller dokumenter eksempel-endpoints (flight-examples, hotel-example) → **Backend Agent**
+- [x] 5.10 Tilføj atlas-illustrationer for Thailand-destinationer (phuket, bangkok, krabi, koh_samui, chiang_mai, hua_hin, pattaya) → **Data Agent** (gennemført 2026-12-14, 7 SVG-filer i public/atlas/, leaves.ts opdateret med 11 blade, DestinationAtlas.tsx hardkodede "04" erstattet)
+- [x] 5.11 Fjern eller dokumenter eksempel-endpoints (flight-examples, hotel-example) → **Backend Agent** (gennemført 2026-12-14, JSDoc tilføjet til begge endpoints, begge returnerer 404 i production)
 
 ### Lav prioritet
 - [ ] 5.12 Brugerkonto og gemte søgninger → **Fullstack Agent**

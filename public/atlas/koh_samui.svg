@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <!-- Koh Samui: palme, hav, solnedgang -->
+  <rect width="800" height="600" fill="#ffe082"/>
+  <path d="M0 300 Q400 280 800 340 L800 600 L0 600 Z" fill="#4fc3f7"/>
+  <path d="M0 300 Q400 280 800 340" fill="none" stroke="#0288d1" stroke-width="2"/>
+  <path d="M100 50 Q600 350 Q100 650 100 50 Z" fill="#ffd54f" opacity="0.6"/>
+  <path d="M500 500 Q450 300 500 100 Q550 300 500 500 Z" fill="#2e7d32"/>
+  <path d="M480 480 L500 100 L520 480" fill="#1b5e20"/>
+  <ellipse cx="500" cy="100" rx="15" ry="40" fill="#33691e"/>
+</svg>

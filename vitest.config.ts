@@ -21,6 +21,7 @@ export default defineConfig({
       "tests/integration/**",
       "**/ktemia.livepilot.test.ts",
       "**/*.live.test.ts",
+      "e2e/**",
     ],
   },
 });

@@ -1,3 +1,10 @@
+/**
+ * Hotel price example — development-only endpoint.
+ *
+ * Returns example hotel rates from lisbon-hotel.org (Sunset Hotels family).
+ * Only available in development (returns 404 in production).
+ * Local, on-demand observation only. No API credentials, cookies or checkout.
+ */
 import { hotelPage, parseStay, propertyId } from "@/lib/lisbonHotel";
 import { travelSearchInputSchema, type TravelSearchInputDTO } from "@/lib/validation";
 

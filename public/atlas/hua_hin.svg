@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <!-- Hua Hin: strand, hav, sol -->
+  <rect width="800" height="600" fill="#e1f5fe"/>
+  <path d="M0 320 Q400 280 800 340 L800 600 L0 600 Z" fill="#0277bd"/>
+  <path d="M0 320 Q400 280 800 340" fill="none" stroke="#01579b" stroke-width="2"/>
+  <circle cx="700" cy="110" r="40" fill="#ffd54f"/>
+  <path d="M200 450 Q250 350 300 450 Q350 450 400 380 Q450 450 500 450 Z" fill="#ffeb3b"/>
+  <path d="M220 430 L240 410 L260 430" fill="#f9a825"/>
+  <path d="M380 430 L400 410 L420 430" fill="#f9a825"/>
+</svg>

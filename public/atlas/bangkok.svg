@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <!-- Bangkok: tempel, by, flod -->
+  <rect width="800" height="600" fill="#fef3e0"/>
+  <path d="M0 300 Q400 280 800 320 L800 600 L0 600 Z" fill="#c8a25e"/>
+  <path d="M0 300 Q400 280 800 320" fill="none" stroke="#8b651e" stroke-width="2"/>
+  <circle cx="700" cy="100" r="40" fill="#ffd966"/>
+  <rect x="100" y="400" width="200" height="120" fill="#d43d3d"/>
+  <rect x="100" y="400" width="200" height="10" fill="#ffd700"/>
+  <rect x="150" y="350" width="100" height="50" fill="#b32a2a"/>
+  <path d="M100 400 L200 320 L300 400" fill="none" stroke="#b32a2a" stroke-width="4"/>
+  <rect x="450" y="380" width="150" height="140" fill="#c0392b"/>
+  <rect x="450" y="380" width="150" height="8" fill="#f1c40f"/>
+  <circle cx="525" cy="340" r="30" fill="#ffd700"/>
+</svg>

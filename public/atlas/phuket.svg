@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <!-- Phuket: strand, palmer, hav -->
+  <rect width="800" height="600" fill="#e8f5f2"/>
+  <path d="M0 320 Q200 280 400 340 Q600 300 800 360 L800 600 L0 600 Z" fill="#1a5f7a"/>
+  <path d="M0 320 Q200 280 400 340 Q600 300 800 360" fill="none" stroke="#0d3b53" stroke-width="3"/>
+  <circle cx="700" cy="120" r="50" fill="#ffd966"/>
+  <path d="M400 400 Q350 300 300 260 L280 250 Q250 240 260 280 L280 290 Q300 300 350 340 L400 400 Z" fill="#3e7c4f" opacity="0.9"/>
+  <path d="M330 300 L320 280 L340 260 L330 240" fill="#8b4513"/>
+  <path d="M470 420 Q420 320 370 280 L350 270 Q320 260 380 300 L420 340 Q470 380 470 420 Z" fill="#2d5a3c" opacity="0.85"/>
+</svg>
