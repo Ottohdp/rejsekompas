@@ -7,6 +7,7 @@ vi.mock("@/lib/config", () => ({
   env: {
     ktemiaKey: "ktemia-fixture",
     stayApiKey: "stayapi-fixture",
+    makcorpsKey: "fixture",
     fallbackCooldownSeconds: 900,
     cacheTtlSeconds: 0,
   },
@@ -17,9 +18,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("real hotel manager falls from ktemia (429) to stayapi and parks ktemia", async () => {
+it("real hotel manager falls from ktemia (429) through inactive stayapi to makcorps and parks ktemia", async () => {
   const { HotelAdapterManager } = await import("./hotel/manager");
-  const { StayApiAdapter } = await import("./hotel/stayapi");
+  const { MakcorpsAdapter } = await import("./hotel/makcorps");
   const { offersForDates } = await import("@/lib/mockOffers");
   const { hotels } = offersForDates("2027-02-10", "2027-02-17", "CPH");
 
@@ -28,15 +29,15 @@ it("real hotel manager falls from ktemia (429) to stayapi and parks ktemia", asy
     return new Response(null, { status: 503 });
   });
   vi.stubGlobal("fetch", fetchSpy);
-  vi.spyOn(StayApiAdapter.prototype, "searchHotels").mockResolvedValue({
+  vi.spyOn(MakcorpsAdapter.prototype, "searchHotels").mockResolvedValue({
     items: [hotels[0]],
     source: "api",
-    adapter: "stayapi",
+    adapter: "makcorps",
     usedMock: false,
   });
 
   const manager = new HotelAdapterManager();
-  expect(manager.order()).toEqual(["ktemia", "stayapi", "mock"]);
+  expect(manager.order()).toEqual(["ktemia", "stayapi", "makcorps", "mock"]);
 
   const first = await manager.searchHotels({
     destinationId: "LPA",
@@ -45,8 +46,8 @@ it("real hotel manager falls from ktemia (429) to stayapi and parks ktemia", asy
     checkOutDate: "2027-02-17",
   });
 
-  expect(first.adapter).toBe("stayapi");
-  expect(first.attempts?.map((a) => `${a.adapter}:${a.outcome}`)).toEqual(["ktemia:error", "stayapi:success"]);
+  expect(first.adapter).toBe("makcorps");
+  expect(first.attempts?.map((a) => `${a.adapter}:${a.outcome}`)).toEqual(["ktemia:error", "stayapi:empty", "makcorps:success"]);
   // "rate_limited" with no items is treated as a provider fault worth parking.
   expect(manager.parked().map((p) => p.adapter)).toEqual(["ktemia"]);
 
@@ -60,5 +61,5 @@ it("real hotel manager falls from ktemia (429) to stayapi and parks ktemia", asy
   const ktemiaCallsAfter = fetchSpy.mock.calls.filter(([u]) => String(u).includes("ktemia")).length;
 
   expect(ktemiaCallsAfter).toBe(ktemiaCallsBefore); // skipped while parked
-  expect(fetchSpy.mock.calls.length).toBeGreaterThan(0);
+  expect(fetchSpy).toHaveBeenCalledTimes(1);
 });

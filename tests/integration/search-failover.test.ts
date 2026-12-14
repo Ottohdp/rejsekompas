@@ -30,6 +30,7 @@ async function search(day: string) {
 it("switches on failed result lookups, stops on usable prices and skips unavailable providers next time", async () => {
   vi.useFakeTimers();
   const requests: string[] = [];
+  let hotelPrice = 3300;
   vi.stubGlobal("fetch", async (input: string | URL) => {
     const { hostname, pathname } = new URL(input);
     if (hostname === "api.ktemia.com") {
@@ -39,9 +40,13 @@ it("switches on failed result lookups, stops on usable prices and skips unavaila
       return new Response(null, { status: 429 });
     }
     requests.push(hostname);
-    if (hostname === "api.aviationstack.com") throw new Error("offline");
     if (hostname === "api.flightapi.io") return Response.json([{ price: 1250 }]);
-    if (hostname.includes("stayapi")) return Response.json({ name: "Fixture", price: 3300 });
+    if (hostname === "api.makcorps.com" && pathname === "/mapping") {
+      return Response.json([{ type: "GEO", document_id: "25056" }]);
+    }
+    if (hostname === "api.makcorps.com" && pathname === "/city") {
+      return Response.json([{ name: "Fixture", price: hotelPrice }]);
+    }
     throw new Error("unexpected provider");
   });
   const pending = search("12");
@@ -49,19 +54,28 @@ it("switches on failed result lookups, stops on usable prices and skips unavaila
   const first = await pending;
   expect.soft(requests.filter(path => path.endsWith("/results"))).toEqual(["/flights/results", "/hotels/results"]);
   expect.soft(first.usedAdapters).toMatchObject({
-    flights: "flightapi", hotels: "stayapi", mock: false,
+    flights: "flightapi", hotels: "makcorps", mock: false,
     adaptersAttempted: ["ktemia", "aviationstack", "flightapi"],
-    hotelAdaptersAttempted: ["ktemia", "stayapi"],
+    hotelAdaptersAttempted: ["ktemia", "stayapi", "makcorps"],
   });
-  expect(first.proposals.length).toBeGreaterThan(0);
+  expect(requests).not.toContain("api.aviationstack.com");
+  expect(requests.some(host => host.includes("stayapi"))).toBe(false);
+  expect(first.proposals).toMatchObject([{ isDemo: false, hotel: { name: "Fixture" }, totalBasisDKK: 5800 }]);
   requests.length = 0;
   const retry = search("13");
   await vi.advanceTimersByTimeAsync(25000);
   const second = await retry;
-  expect(requests).toEqual(["api.flightapi.io", expect.stringContaining("stayapi")]);
+  expect(requests).toEqual(["api.flightapi.io", "api.makcorps.com"]);
   expect(second.usedAdapters).toMatchObject({
-    adaptersAttempted: ["flightapi"], hotelAdaptersAttempted: ["stayapi"],
-    flightFailover: [{ outcome: "skipped" }, { outcome: "skipped" }, { outcome: "success" }],
-    hotelFailover: [{ outcome: "skipped" }, { outcome: "success" }],
+    adaptersAttempted: ["aviationstack", "flightapi"], hotelAdaptersAttempted: ["stayapi", "makcorps"],
+    flightFailover: [{ outcome: "skipped" }, { outcome: "empty" }, { outcome: "success" }],
+    hotelFailover: [{ outcome: "skipped" }, { outcome: "empty" }, { outcome: "success" }],
   });
+
+  // A real flight combined with a demo hotel must never become bookable.
+  hotelPrice = 0;
+  const mixed = await search("14");
+  expect(mixed.usedAdapters).toMatchObject({ flights: "flightapi", hotels: "mock" });
+  expect(mixed.proposals.length).toBeGreaterThan(0);
+  for (const proposal of mixed.proposals) expect(proposal.isDemo).toBe(true);
 });
