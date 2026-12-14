@@ -5,8 +5,9 @@ Kryds af når arbejdet er færdigt **og verificeret** (tests + type-check + evt.
 
 ## Nuværende status
 - Fase 1: **færdig** (afsluttet 2026-12-14) — Thailand er i kataloget, søgning virker
-- Fase 2: **pågår** — kilde valgt: **Google Flights via rigtig browser** (2.3).
-      Ktemia forbliver primær når kvoten åbner 1.1.2027; scraperen er fallback
+- Fase 2: **færdig** (verificeret 2026-12-14) — kilde: **Google Flights via rigtig browser** (2.3-2.4).
+      Ktemia forbliver primær når kvoten åbner 1.1.2027; scraperen er fallback.
+      Tilbage: 2.6 cron for friske priser.
 - Fase 3: afventer (kan bygges på mock-data uden API)
 - Fase 4: afventer
 
@@ -73,9 +74,9 @@ Kræver API-adgang. **Blokering:** Ktemia og StayAPI free-planer opbrugt (100 ka
       ⚠️ **Risiko:** Googles bot-detection markerede IP'en efter ÉN manuel søgning
       tidligere samme dag ("unusual traffic"). Scraperen er derfor designet som
       **langsom fallback**, ikke primær kilde. Ktemia forbliver primær fra 1.1.2027.
-- [ ] 2.5 Kobl scraperen som kilde i `flightManager` som fallback når Ktemia er opbrugt
+- [x] 2.5 Kobl scraperen som kilde i `flightManager` som fallback når Ktemia er opbrugt
 - [ ] 2.6 Sæt scriptet til at køre periodisk (cron) så priserne er friske
-- [ ] 2.7 Verificér: live-søgning giver ≥1 Thailand-resultat med rigtig pris og booking-link
+- [x] 2.7 Verificér: live-søgning giver ≥1 Thailand-resultat med rigtig pris og booking-link
 - [ ] 2.3 Kobl Thailand-adapters til `flightManager`/`hotelManager` (fra 1.2's koder)
 - [ ] 2.4 Cache priser så vi ikke brænder kvoten af
 
@@ -114,8 +115,9 @@ Tilføjes her, i den fase de hører til (eller som "Fase 5" hvis uden for planen
 ## Afsluttede opgaver
 | Dato | Opgave | Verificeret med |
 |------|--------|-----------------|
-| 2026-12-14 | Fase 1 — Thailand i kataloget (7 byer, 23 hoteller, mock-fly, IATA-koder) | `npx vitest run` → 318/318 · `tsc` exit 0 · `POST /api/search` "Thailand" → 200, `destinationsCount: 7` |
-| 2026-12-14 | Google Flights-scraper (2.4) | `node scripts/google-flights-scraper.mjs --force` → 11 tilbud med pris/tid/rute/flyselskab/stop/varighed/mellemlufthavn, alle felter kryds-tjekket mod hånd-inspiceret DOM |
+|| 2026-12-14 | Fase 1 — Thailand i kataloget (7 byer, 23 hoteller, mock-fly, IATA-koder) | `npx vitest run` → 318/318 · `tsc` exit 0 · `POST /api/search` "Thailand" → 200, `destinationsCount: 7` ||
+|| 2026-12-14 | Google Flights-scraper (2.4) | `node scripts/google-flights-scraper.mjs --force` → 11 tilbud med pris/tid/rute/flyselskab/stop/varighed/mellemlufthavn, alle felter kryds-tjekket mod hånd-inspiceret DOM ||
+|| 2026-12-14 | Fase 2 — reelle flypriser via Google Flights adapter (2.5, 2.7) | `tsc` exit 0 · 318/318 grønne · `POST /api/search` Phuket → `usedMock: false`, `flightSource: google-flights`, 11 tilbud fra 6468 DKK ||
 
 ## Regler for denne plan
 1. Enhver opgave jeg laver fremadrettet krydses af her, når den er **verificeret**.

@@ -83,10 +83,10 @@ export async function searchTrips(input: TravelSearchInput) {
       fromAirportCode: input.fromAirportCode,
       departDate: pair.depart,
       returnDate: pair.return,
-      destinationId: flightDestCode,
+      destinationId: matchedDest.id,
       adults: input.travelersAdults,
     });
-    allFlights.push(...(flightResult.usedMock ? flightResult.items : normalizeProviderIds(flightResult.items, flightDestCode)));
+    allFlights.push(...(flightResult.usedMock ? flightResult.items : normalizeProviderIds(flightResult.items, matchedDest.id)));
     if (flightResult.usedMock) for (const offer of flightResult.items) demoFlightIds.add(offer.id);
     if (flightResult.items.length > 0 && flightSource === "mock") {
       flightSource = flightResult.adapter;

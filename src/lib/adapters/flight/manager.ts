@@ -1,5 +1,8 @@
 // Manager that tries flight adapters in order, with failover:
-//   Ktemia → AviationStack → FlightAPI → mock (always last)
+//   Ktemia → Google Flights (cached scrape) → AviationStack → FlightAPI → mock (always last)
+//
+// Google Flights sits between the APIs and mock because it serves a local
+// cache file — no network, no quota, so it can never trip bot-detection.
 //
 // See ../failover for error classification, cooldowns and priority overrides.
 import { FlightAdapter, SearchResult, FlightOffer } from "@/lib/adapters/base";
@@ -7,6 +10,7 @@ import { AdapterChain, resolveAdapterOrder } from "@/lib/adapters/failover";
 import { AviationStackAdapter } from "@/lib/adapters/flight/aviationstack";
 import { FlightApiAdapter } from "@/lib/adapters/flight/flightapi";
 import { KtemiaFlightAdapter } from "@/lib/adapters/flight/ktemia";
+import { GoogleFlightsAdapter } from "@/lib/adapters/flight/googleFlights";
 import { mockFlightOffers } from "@/lib/mockOffers";
 import { env } from "@/lib/config";
 import { TravelSearchInput } from "@/lib/types";
@@ -26,6 +30,8 @@ export class FlightAdapterManager {
     // Ktemia: unified travel API (flights + hotels), try first for both
     const registered: FlightAdapter[] = [];
     if (env.ktemiaKey) registered.push(new KtemiaFlightAdapter());
+    // Cached scrape: always registered, costs nothing when the file is missing.
+    registered.push(new GoogleFlightsAdapter());
     if (env.aviationStackKey) registered.push(new AviationStackAdapter());
     if (env.flightApiKey) registered.push(new FlightApiAdapter());
     registered.push(new MockFlightAdapter());
