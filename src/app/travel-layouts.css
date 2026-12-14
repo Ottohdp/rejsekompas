@@ -19,7 +19,9 @@
 }
 .solkyst-art {
   position: absolute; inset: 0 0 0 32%; z-index: -1; pointer-events: none;
-  background: url('/motiver/solkyst.svg') center top / cover no-repeat;
+  /* fixed pins the picture to the viewport so it never grows or shrinks as the
+     page scrolls; the element itself still tracks .solkyst's height. */
+  background: url('/motiver/solkyst.svg') center top / cover no-repeat fixed;
   mask-image: linear-gradient(to right, transparent, #000 24%);
 }
 .travel-header,.travel-brand { display: flex; align-items: center; }
