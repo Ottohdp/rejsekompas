@@ -8,7 +8,11 @@ Kryds af når arbejdet er færdigt **og verificeret** (tests + type-check + evt.
 - Fase 2: **færdig** (verificeret 2026-12-14) — kilde: **Google Flights via rigtig browser** (2.3-2.4).
       Ktemia forbliver primær når kvoten åbner 1.1.2027; scraperen er fallback.
       Tilbage: 2.6 cron for friske priser.
-- Fase 3: afventer (kan bygges på mock-data uden API)
+- Fase 3: **færdig** (verificeret 2026-12-14) — scoring-logik med sæson, stops, strand-afstand og reasons
+      - 3.1 sæson-faktor: tørsæson-bonus, regntid-straf (`src/lib/scoring.ts`)
+      - 3.2 rejsetid-straf: antal stop × vægt (`src/lib/scoring.ts`)
+      - 3.3 strand-afstand-vægt ved "Strand/sol" (`src/lib/scoring.ts`, næsten allerede på plads)
+      - 3.4 reasons[] pr. forslag (`buildReasons` udvidet med sæson + fly-info)
 - Fase 4: afventer
 
 ## Fase 1 — Dækning: Thailand skal kunne søges
@@ -85,10 +89,10 @@ Kræver API-adgang. **Blokering:** Ktemia og StayAPI free-planer opbrugt (100 ka
 ## Fase 3 — Kvalitet: hvad er "bedst"
 Kan bygges på mock-data, uafhængig af Fase 2.
 
-- [ ] 3.1 Tilføj `season`-faktor til scoring: tørsæson-bonus, regntid-straf (`src/lib/scoring.ts`)
-- [ ] 3.2 Tilføj rejsetid-straf: antal stop × vægt (`src/lib/scoring.ts`)
-- [ ] 3.3 Tilføj strand-afstand-vægt til hotel-score, kun ved "Strand/sol" (`src/lib/scoring.ts`)
-- [ ] 3.4 Generér `reasons[]`-streng pr. forslag — forklar hvorfor rangeret som det er
+- [x] 3.1 Tilføj `season`-faktor til scoring: tørsæson-bonus, regntid-straf (`src/lib/scoring.ts`)
+- [x] 3.2 Tilføj rejsetid-straf: antal stop × vægt (`src/lib/scoring.ts`)
+- [x] 3.3 Tilføj strand-afstand-vægt til hotel-score, kun ved "Strand/sol" (`src/lib/scoring.ts`)
+- [x] 3.4 Generér `reasons[]`-streng pr. forslag — forklar hvorfor rangeret som det er
 
 **Leverance:** forslag rangeres bedre og forklarer hvorfor.
 
@@ -118,6 +122,7 @@ Tilføjes her, i den fase de hører til (eller som "Fase 5" hvis uden for planen
 || 2026-12-14 | Fase 1 — Thailand i kataloget (7 byer, 23 hoteller, mock-fly, IATA-koder) | `npx vitest run` → 318/318 · `tsc` exit 0 · `POST /api/search` "Thailand" → 200, `destinationsCount: 7` ||
 || 2026-12-14 | Google Flights-scraper (2.4) | `node scripts/google-flights-scraper.mjs --force` → 11 tilbud med pris/tid/rute/flyselskab/stop/varighed/mellemlufthavn, alle felter kryds-tjekket mod hånd-inspiceret DOM ||
 || 2026-12-14 | Fase 2 — reelle flypriser via Google Flights adapter (2.5, 2.7) | `tsc` exit 0 · 318/318 grønne · `POST /api/search` Phuket → `usedMock: false`, `flightSource: google-flights`, 11 tilbud fra 6468 DKK ||
+|| 2026-12-14 | Fase 3 — scoring-logik (3.1-3.4) | `tsc` exit 0 · 320/320 grønne (2 nye tests: sæson + stops) · live `/api/search` viser `seasonScore`, `stopsScore`, `matchReasons` med sæson/fly-info ||
 
 ## Regler for denne plan
 1. Enhver opgave jeg laver fremadrettet krydses af her, når den er **verificeret**.

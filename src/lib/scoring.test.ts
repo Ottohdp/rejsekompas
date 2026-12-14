@@ -97,4 +97,80 @@ describe("scoring", () => {
     expect(fixedRanked.meta.usedMock).toBe(true);
     expect(flexRanked.meta.usedMock).toBe(true);
   });
+
+  it("giver højere sæson-score i tørsæson end regntid for Thailand", () => {
+    const baseInput = travelSearchInputSchema.parse({
+      lang: "da",
+      dateMode: "fixed",
+      departureDate: "2027-02-15",
+      returnDate: "2027-02-22",
+      fromAirportCode: "CPH",
+      destinationQuery: "Phuket",
+      destinationId: undefined,
+      travelersAdults: 2,
+      rooms: 1,
+      budgetBasisFlightHotelDKK: 25000,
+      travelTypes: ["Strand/sol"],
+      wishes: {},
+      hotelDirectMatchStrict: true,
+    });
+
+    const drySeasonInput = { ...baseInput, departureDate: "2027-02-15", returnDate: "2027-02-22" };
+    const rainySeasonInput = { ...baseInput, departureDate: "2027-08-15", returnDate: "2027-08-22" };
+
+    const phuket = listDestinations().find((d) => d.id === "phuket")!;
+
+    const dryRanked = scoreAndRankTrip(
+      drySeasonInput,
+      [phuket],
+      mockFlightOffers(drySeasonInput),
+      mockHotelOffers(drySeasonInput),
+    );
+    const rainyRanked = scoreAndRankTrip(
+      rainySeasonInput,
+      [phuket],
+      mockFlightOffers(rainySeasonInput),
+      mockHotelOffers(rainySeasonInput),
+    );
+
+    expect(dryRanked.proposals[0].scoreBreakdown.seasonScore).toBeGreaterThan(
+      rainyRanked.proposals[0].scoreBreakdown.seasonScore,
+    );
+    expect(dryRanked.proposals[0].scoreBreakdown.seasonScore).toBeGreaterThan(0.8);
+    expect(rainyRanked.proposals[0].scoreBreakdown.seasonScore).toBeLessThan(0.5);
+  });
+
+  it("giver højere stops-score til direkte fly end fly med mellemlanding", () => {
+    const input = travelSearchInputSchema.parse({
+      lang: "da",
+      dateMode: "fixed",
+      departureDate: "2027-02-15",
+      returnDate: "2027-02-22",
+      flexDays: 0,
+      fromAirportCode: "CPH",
+      destinationQuery: "Phuket",
+      destinationId: undefined,
+      travelersAdults: 2,
+      rooms: 1,
+      budgetBasisFlightHotelDKK: 30000,
+      travelTypes: ["Strand/sol"],
+      wishes: {},
+      hotelDirectMatchStrict: true,
+    });
+
+    const phuket = listDestinations().find((d) => d.id === "phuket")!;
+    const hotels = mockHotelOffers(input).filter((h) => h.destinationId === "phuket");
+
+    const directFlight = mockFlightOffers(input).find((f) => f.direct && f.destinationId === "phuket")!;
+    const stopFlight = mockFlightOffers(input).find((f) => !f.direct && f.destinationId === "phuket")!;
+
+    const directResult = scoreAndRankTrip(input, [phuket], [directFlight], hotels);
+    const stopResult = scoreAndRankTrip(input, [phuket], [stopFlight], hotels);
+
+    expect(directResult.proposals[0].scoreBreakdown.stopsScore).toBe(1.0);
+    expect(stopResult.proposals[0].scoreBreakdown.stopsScore).toBe(0.55);
+    expect(directResult.proposals[0].scoreBreakdown.stopsScore).toBeGreaterThan(
+      stopResult.proposals[0].scoreBreakdown.stopsScore,
+    );
+  });
 });

@@ -18,6 +18,88 @@ function formatDa(n: number) {
   return new Intl.NumberFormat("da-DK").format(n);
 }
 
+// ---------------------------------------------------------------------------
+// Sæson-scoring (3.1): tørsæson-bonus, regntid-straf
+// Hver destination har en profil over gode/skulder/dårlige måneder (1-12).
+// Thailand: tørsæson nov-mar, regntid jun-okt. Spanien/Portugal: forår-efterår bedst.
+// Returnerer 0-1 hvor 1 = optimalt vejr for hele rejsen.
+// ---------------------------------------------------------------------------
+type SeasonProfile = {
+  goodMonths: number[];    // optimalt vejr
+  shoulderMonths: number[]; // acceptabelt
+  badMonths: number[];     // regntid / dårligt vejr
+};
+
+const SEASONS: Record<string, SeasonProfile> = {
+  // Thailand
+  phuket: { goodMonths: [11, 12, 1, 2, 3], shoulderMonths: [4, 5, 10], badMonths: [6, 7, 8, 9] },
+  bangkok: { goodMonths: [11, 12, 1, 2, 3], shoulderMonths: [4, 5, 10], badMonths: [6, 7, 8, 9] },
+  krabi: { goodMonths: [11, 12, 1, 2, 3], shoulderMonths: [4, 5, 10], badMonths: [6, 7, 8, 9] },
+  koh_samui: { goodMonths: [1, 2, 3, 4, 12], shoulderMonths: [5, 10, 11], badMonths: [6, 7, 8, 9] },
+  chiang_mai: { goodMonths: [11, 12, 1, 2, 3], shoulderMonths: [4, 5, 10], badMonths: [6, 7, 8, 9] },
+  hua_hin: { goodMonths: [11, 12, 1, 2, 3, 4], shoulderMonths: [5, 10], badMonths: [6, 7, 8, 9] },
+  pattaya: { goodMonths: [11, 12, 1, 2, 3], shoulderMonths: [4, 5, 10], badMonths: [6, 7, 8, 9] },
+  // Spanien / De Kanariske Øer
+  gran_canaria: { goodMonths: [3, 4, 5, 6, 7, 8, 9, 10], shoulderMonths: [2, 11], badMonths: [12, 1] },
+  tenerife: { goodMonths: [3, 4, 5, 6, 7, 8, 9, 10], shoulderMonths: [2, 11], badMonths: [12, 1] },
+  majorca: { goodMonths: [5, 6, 7, 8, 9, 10], shoulderMonths: [4, 11], badMonths: [12, 1, 2, 3] },
+  // Portugal
+  lisbon: { goodMonths: [3, 4, 5, 6, 9, 10], shoulderMonths: [2, 7, 8, 11], badMonths: [12, 1] },
+};
+
+function monthNumber(isoDate: string): number {
+  return new Date(isoDate + "T00:00:00Z").getMonth() + 1; // 1-12
+}
+
+function seasonScore(departDate: string, returnDate: string, dest: Destination): number {
+  const profile = SEASONS[dest.id];
+  if (!profile) return 0.5; // neutral for ukendte destinationer
+
+  let goodDays = 0;
+  let shoulderDays = 0;
+  let badDays = 0;
+  let totalDays = 0;
+
+  let current = new Date(departDate + "T00:00:00Z");
+  const end = new Date(returnDate + "T00:00:00Z");
+  while (current <= end) {
+    const m = current.getMonth() + 1;
+    totalDays++;
+    if (profile.goodMonths.includes(m)) goodDays++;
+    else if (profile.shoulderMonths.includes(m)) shoulderDays++;
+    else badDays++;
+    current = new Date(current.getTime() + 24 * 60 * 60 * 1000);
+  }
+
+  if (totalDays === 0) return 0.5;
+  return (goodDays * 1.0 + shoulderDays * 0.5 + badDays * 0.2) / totalDays;
+}
+
+function seasonLabel(score: number): string {
+  if (score >= 0.8) return "ideel rejsetid";
+  if (score >= 0.6) return "god rejsetid";
+  if (score >= 0.4) return "acceptabel rejsetid";
+  return "regntid / dårlig rejsetid";
+}
+
+// ---------------------------------------------------------------------------
+// Rejsetid / stop-straf (3.2): flere stop = lavere score
+// ---------------------------------------------------------------------------
+function stopsScore(f: FlightOffer): number {
+  const stops = f.stops ?? (f.direct ? 0 : 1);
+  if (stops === 0) return 1.0;
+  if (stops === 1) return 0.55;
+  if (stops === 2) return 0.25;
+  return 0.1;
+}
+
+function stopsLabel(f: FlightOffer): string {
+  const stops = f.stops ?? (f.direct ? 0 : 1);
+  if (stops === 0) return "direkte fly";
+  if (stops === 1) return "1 mellemlanding";
+  return `${stops} mellemlandinger`;
+}
+
 function buildReasons(input: TravelSearchInput, dest: Destination, p: TripProposal) {
   const reasons: string[] = [];
 
@@ -44,6 +126,13 @@ function buildReasons(input: TravelSearchInput, dest: Destination, p: TripPropos
 
   // Ranking highlights
   reasons.push(`Hotel: ${p.hotel.rating.toFixed(1)}/10 (ca. ${formatDa(p.hotel.reviewCount)} anmeldelser).`);
+
+  // Sæson (3.1)
+  const s = seasonScore(input.departureDate, input.returnDate, dest);
+  reasons.push(`Sæson: ${seasonLabel(s)} (${(s * 100).toFixed(0)} %).`);
+
+  // Rejsetid / stop (3.2)
+  reasons.push(`Fly: ${stopsLabel(p.flight)}.`);
 
   if (p.totalBasisDKK <= input.budgetBasisFlightHotelDKK * 0.95) {
     reasons.push("Pris: under dit budget (basis fly+hotel).");
@@ -155,13 +244,18 @@ export function scoreAndRankTrip(
         return Math.min(1, score / Math.max(1, input.travelTypes.length));
       })();
 
+      const s = seasonScore(f.departDate, f.returnDepartDate, dest);
+      const st = stopsScore(f);
+
       const score =
-        hotelRatingScore * 0.35 +
-        reviewsScore * 0.15 +
+        hotelRatingScore * 0.28 +
+        reviewsScore * 0.10 +
         poolScore * finalPoolWeight +
         nearBeachScore * finalBeachWeight +
         directFlightScore * finalDirectWeight +
-        travelTypeScore * 0.1;
+        travelTypeScore * 0.08 +
+        s * 0.06 +
+        st * 0.04;
 
       const proposal: TripProposal = {
         id: `p_${f.id}_${h.id}`,
@@ -189,6 +283,8 @@ export function scoreAndRankTrip(
           nearBeachScore,
           directFlightScore,
           travelTypeScore,
+          seasonScore: s,
+          stopsScore: st,
           totalBasisDKK,
         },
         explanation: "",

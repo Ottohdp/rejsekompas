@@ -122,6 +122,7 @@ export type FlightBase = {
   destinationId: string;
   airline: string;
   direct: boolean;
+  stops?: number | null;
   priceBasisDKKPerAdult: number;
   bookingUrl: string;
   bagageDKK?: number | null;
@@ -611,6 +612,7 @@ export function offersForDates(
     destinationId: b.destinationId,
     airline: b.airline,
     direct: b.direct,
+    stops: b.stops ?? (b.direct ? 0 : 1),
     departAirportCode: fromAirportCode,
     arriveDate: departDate,
     departDate: departDate,

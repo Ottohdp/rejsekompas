@@ -54,6 +54,7 @@ export type FlightOffer = {
 
   airline: string;
   direct: boolean;
+  stops?: number | null;
 
   departAirportCode: string;
   arriveDate: string; // YYYY-MM-DD
@@ -129,6 +130,8 @@ export type TripProposal = {
     nearBeachScore: number;
     directFlightScore: number;
     travelTypeScore: number;
+    seasonScore: number;
+    stopsScore: number;
     totalBasisDKK: number;
   };
 
