@@ -24,6 +24,10 @@ export const SUNSET_CITIES: SunsetCity[] = [
   { key: "copenhagen", nameDa: "København", baseUrl: "https://www.copenhagen-hotel.org", destId: "18846", version: "old" },
   { key: "budapest", nameDa: "Budapest", baseUrl: "https://www.budapest-hotel.net", destId: "18069", version: "old" },
   { key: "ljubljana", nameDa: "Ljubljana", baseUrl: "https://www.ljubljana-hotel.com", destId: "2983", version: "old" },
+  { key: "kefalonia", nameDa: "Kefalonia", baseUrl: "https://www.kefalonia-hotel.net", destId: "32248", version: "old" },
+  { key: "porec", nameDa: "Porec", baseUrl: "https://www.porec-hotel.com", destId: "27017", version: "old" },
+  { key: "elgouna", nameDa: "El Gouna", baseUrl: "https://www.el-gouna-hotel.com", destId: "12251", version: "old" },
+  { key: "phuket", nameDa: "Phuket", baseUrl: "https://www.phuket-hotel.org", destId: "18100", version: "old" },
 ];
 
 export type SunsetOffer = {

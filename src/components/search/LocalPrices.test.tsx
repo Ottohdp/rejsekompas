@@ -19,7 +19,7 @@ function setup(destinationQuery = "") {
 }
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-it("selects all nine Sunset cities, fetches on click and resets when occupancy changes", async () => {
+it("selects all thirteen Sunset cities, fetches on click and resets when occupancy changes", async () => {
   const fetchPage = setup().mockResolvedValue(Response.json(sunset));
   for (const c of SUNSET_CITIES) expect(sunsetSource(c.key)).toBe(c.baseUrl);
   const city = screen.getByLabelText("Hotelby");

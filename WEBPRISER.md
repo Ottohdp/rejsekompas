@@ -53,26 +53,30 @@ Danaos ligger på havfronten ved Nea Chora i Chania, Koho Sxm10 meter fra strand
 
 **Kontrol:** `npm test` (139 tests), `npm run test:live` (7 levende mod Octorate, udeladt fra `npm test`), `npx tsc --noEmit`, `npm run lint`, `npm run build`. Live-testen ligger i `src/lib/hotelRates.live.test.ts` med `vitest.live.config.ts`; `npm run test:sunsetlive` er uændret og dækker sunset-platformen.
 
-## Sol og strand · 6 nye byer på sunset-platformen · ikke verificeret
+## Sol og strand · 4 verificerede byer · 2 ventende · 14. december 2026
 
-En scanning af navne i mønsteret `<by>-hotel.{org,com,net}` fandt seks stranddestinationer ud over de ni byer, som alle har samme `js-hotellist-hotels`-struktur og samme robots.txt (`Allow: /`):
+En scanning af navne i mønsteret `<by>-hotel.{org,com,net}` fandt seks stranddestinationer ud over de ni byer, som alle har samme `js-hotellist-hotels`-struktur og samme robots.txt (`Allow: /`). Fire af dem er nu verificeret og ligger i `SUNSET_CITIES`; to kan endnu ikke verificeres.
 
-| By | Domæne | dest_id |
-|---|---|---|
-| Kefalonia | kefalonia-hotel.net | 32248 |
-| Porec | porec-hotel.com | 27017 |
-| El Gouna | el-gouna-hotel.com | 12251 |
-| Phuket | phuket-hotel.org | 18100 |
-| Playa del Carmen | playa-del-carmen-hotel.com | 18076 |
-| Slovenien | slovenia-hotel.com | mangler |
+| By | Domæne | dest_id | Status |
+|---|---|---|---|
+| Kefalonia | kefalonia-hotel.net | 32248 | verificeret — i `SUNSET_CITIES` |
+| Porec | porec-hotel.com | 27017 | verificeret — i `SUNSET_CITIES` |
+| El Gouna | el-gouna-hotel.com | 12251 | verificeret — i `SUNSET_CITIES` |
+| Phuket | phuket-hotel.org | 18100 | verificeret — i `SUNSET_CITIES` |
+| Playa del Carmen | playa-del-carmen-hotel.com | 18076 | blokeret — `/check/` svarer `{"bot":1}` |
+| Slovenien | slovenia-hotel.com | mangler | ventende — dest_id kunne ikke læses |
 
-Ingen af dem er med i `SUNSET_CITIES`, og priser er ikke hentet. Årsagen er at platformen svarer `{"bot":1}` på `/check/` for alle byer — også København og Lissabon, som virkede tidligere samme dag. Scanningen brugte omkring1.300 kald og udløste en rate-limit, der endnu ikke er kølet af. Kefalonia, Porec og El Gouna er en tredje generation med bot-check i `/check/`; Phuket, Playa del Carmen og Slovenien er ukendte generationer.
+De fire verificerede byer (alle `version: "old"`) gav for10.–17. februar 2027, 2 voksne: Kefalonia3.372–5.395 DKK, Porec2.890–15.269, El Gouna1.734–21.339, Phuket6.117–35.308. Hver by blev verificeret i sin egen vitest-proces, så én by der svarer `{"bot":1}` ikke kan forgifte `blockedUntil` for de andre.
 
-Vigtigst: **rate-limits på kilden skal respekteres.** Verificér med `npm run test:sunsetlive`, inden nye byer føjes til `SUNSET_CITIES`. En by der ikke giver priser i en levende kørsel, hører ikke hjemme i kataloget.
+**Verifikationskæde.** `src/lib/sunsetBeach.live.test.ts` (udeladt fra `npm test`, køres via `npm run test:sunsetbeach`) læser en pending-liste og tester én by ad gangen. Monitor-scriptet `sunset_beach_monitor.py` (i bot-manager-profilens `scripts/`) kører det og udskriver én deterministisk tilstandslinje (`EMPTY`/`BLOCKED`/`READY`/`PARTIAL`/`FAILED`). En cron-job (`Sunset beach city verifier`, hver12. time) bruger monitor-output som gate: agenten vågner kun når tilstanden skifter, læser de verificerede priser, lægger byen i `SUNSET_CITIES` og de tre spejl-pladser, kører tests og committer. Byer, der skal verificeres, tilføjes til `sunset-beach-pending.json`; byer der kan ikke, ligger under `blocked`.
 
-## Hotelpriser i 9 byer · sunset-platformen · 14. december 2026
+**Ventende.** Playa del Carmen svarer `{"bot":1}` på `/check/` selv med kontrol-byen klar — dest_id `18076` eller platform-generationen er ikke kompatibel med den nuværende protokol, og det skal verificeres manuelt før den føjes. Slovenien mangler et dest_id.
 
-`src/lib/sunsetHotels.ts` henter priser fra samme platform som lisbon-hotel.org, udvidet til ni byer. Kørsel med datoerne 10.–17. februar 2027, 2 voksne, gav priser i alle ni byer:
+Vigtigst: **rate-limits på kilden skal respekteres.** Platformen svarer `{"bot":1}` på alle byer efter et burst af kald, også de kendte. Verificér med en levende kørsel, inden nye byer føjes til `SUNSET_CITIES`, og hold paralleliteten lav. En by der ikke giver priser i en levende kørsel, hører ikke hjemme i kataloget.
+
+## Hotelpriser i 13 byer · sunset-platformen · 14. december 2026
+
+`src/lib/sunsetHotels.ts` henter priser fra samme platform som lisbon-hotel.org, udvidet til tretten byer. Kørsel med datoerne 10.–17. februar 2027, 2 voksne, gav priser i alle ni oprindelige byer, og de fire nye sol- og strandbyer er verificeret samme dag:
 
 | By | Kilde | Version | Fundne priser (DKK, hele opholdet) |
 |---|---|---|---|
@@ -85,6 +89,10 @@ Vigtigst: **rate-limits på kilden skal respekteres.** Verificér med `npm run t
 | København | copenhagen-hotel.org | gammel | 4.094 – 19.701 |
 | Budapest | budapest-hotel.net | gammel | 4.432 – 28.179 |
 | Ljubljana | ljubljana-hotel.com | gammel | 4.528 – 9.489 |
+| Kefalonia | kefalonia-hotel.net | gammel | 3.372 – 5.395 |
+| Porec | porec-hotel.com | gammel | 2.890 – 15.269 |
+| El Gouna | el-gouna-hotel.com | gammel | 1.734 – 21.339 |
+| Phuket | phuket-hotel.org | gammel | 6.117 – 35.308 |
 
 Priserne er totalpriser for hele opholdet i DKK, som kilden selv skriver ("price for 7 nights"). De ændrer sig med datoer, længde og antal gæster — verificeret mod tre forskellige parametre. Prisen er ikke pr. nat, og skat er ikke lagt til.
 
@@ -92,7 +100,7 @@ Platformen har to generationer. Den **nye** (Lissabon, Verona, Edinburgh) skjule
 
 `POST /api/sunset-prices` (kun i development) tager samme krop som `/api/hotel-rates` plus `cityKey` fra `SUNSET_CITIES`. Læsninger køres ét ad gangen med 4 sekunders mellemrum, 30 minutters cache, højest 60 cacheposter og 429 ved travlhed. Byer udenfor listen afvises med 400.
 
-Kontroller: `npm test` (138 tests, parseren testes på uklip fra begge generationer), `npm run test:sunsetlive` (4 levende mod den rigtige platform, udeladt fra `npm test`). Platformen tillader almindelig fetch med browser-headers; Playwright bliver mødt med 429, og omkring 30 hurtige kald i træk begynder at give tomme svar.
+Kontroller: `npm test` (178 tests, parseren testes på uklip fra begge generationer), `npm run test:sunsetlive` (4 levende mod den rigtige platform, udeladt fra `npm test`), `npm run test:sunsetbeach` (verificerer nye sol- og strandbyer fra pending-listen, udelagt fra `npm test`). Platformen tillader almindelig fetch med browser-headers; Playwright bliver mødt med 429, og omkring 30 hurtige kald i træk begynder at give tomme svar.
 
 ## Hvad kan bruges?
 

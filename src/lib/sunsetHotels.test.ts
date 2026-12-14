@@ -46,6 +46,7 @@ it("lists the cities that were verified live", () => {
   expect(SUNSET_CITIES.map(c => c.key)).toEqual([
     "lisbon", "verona", "edinburgh", "bucharest", "hamburg",
     "brussels", "copenhagen", "budapest", "ljubljana",
+    "kefalonia", "porec", "elgouna", "phuket",
   ]);
   expect(new Set(SUNSET_CITIES.map(c => c.baseUrl)).size).toBe(SUNSET_CITIES.length);
   expect(SUNSET_CITIES.every(c => /^\d+$/.test(c.destId))).toBe(true);

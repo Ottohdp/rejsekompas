@@ -2,15 +2,27 @@ import type { Lookup } from "./LocalPrices";
 import type { SunsetOffer } from "@/lib/sunsetHotels";
 import TripEstimate, { type PriceProps } from "./TripEstimate";
 
-// Keep the server HTML parser out of the client bundle. Tested against SUNSET_CITIES.
-const cities = [
+// Keep the server HTML parser out of the client bundle. Mirrors SUNSET_CITIES;
+// the unit test in sunsetHotels.test.ts asserts the two stay in lockstep.
+const cities: Array<[key: string, nameDa: string]> = [
   ["brussels", "Bruxelles"], ["budapest", "Budapest"], ["bucharest", "Bukarest"],
   ["edinburgh", "Edinburgh"], ["hamburg", "Hamborg"], ["copenhagen", "København"],
   ["lisbon", "Lissabon"], ["ljubljana", "Ljubljana"], ["verona", "Verona"],
+  ["kefalonia", "Kefalonia"], ["porec", "Porec"], ["elgouna", "El Gouna"], ["phuket", "Phuket"],
 ];
+const baseUrlByKey: Record<string, string> = {
+  brussels: "https://www.brussels-hotel.org", budapest: "https://www.budapest-hotel.net",
+  bucharest: "https://www.bucharest-hotel.org", edinburgh: "https://www.edinburgh-hotel.org",
+  hamburg: "https://www.hamburg-hotel.org", copenhagen: "https://www.copenhagen-hotel.org",
+  lisbon: "https://www.lisbon-hotel.org", ljubljana: "https://www.ljubljana-hotel.com",
+  verona: "https://www.verona-hotel.org", kefalonia: "https://www.kefalonia-hotel.net",
+  porec: "https://www.porec-hotel.com", elgouna: "https://www.el-gouna-hotel.com",
+  phuket: "https://www.phuket-hotel.org",
+};
 export function sunsetSource(key?: string) {
-  const suffix = key === "budapest" ? "net" : key === "ljubljana" ? "com" : "org";
-  return `https://www.${key}-hotel.${suffix}`;
+  // An empty string (not a URL) when no key is passed so a live result can
+  // never false-match a missing city.
+  return key ? (baseUrlByKey[key] ?? `https://www.${key}-hotel.org`) : "";
 }
 
 export function hotelCity(query: string) {
@@ -20,7 +32,7 @@ export function hotelCity(query: string) {
 
 export function HotelCitySelect({ query, onSelect }: { query: string; onSelect: (name: string) => void }) {
   return <section className="mt-4 border-t pt-3 text-sm">
-    <h2 className="font-semibold">Hotelpriser i 9 byer · Sunset</h2>
+    <h2 className="font-semibold">Hotelpriser i 13 byer · Sunset</h2>
     <label className="my-2 flex flex-wrap items-center gap-2">Hotelby
       <select className="min-h-11 border bg-background px-3" value={hotelCity(query)?.[0] ?? ""}
         onChange={e => onSelect(e.target.selectedOptions[0].text)}>

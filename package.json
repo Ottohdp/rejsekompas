@@ -12,6 +12,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:livepilot": "vitest run --config vitest.livepilot.config.ts",
     "test:sunsetlive": "vitest run --config vitest.sunsetlive.config.ts",
+    "test:sunsetbeach": "vitest run --config vitest.live.config.ts src/lib/sunsetBeach.live.test.ts",
     "test:live": "vitest run --config vitest.live.config.ts"
   },
   "dependencies": {
