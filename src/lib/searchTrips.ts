@@ -5,6 +5,7 @@ import { flightManager } from "@/lib/adapters/flight/manager";
 import { hotelManager } from "@/lib/adapters/hotel/manager";
 import type { AdapterAttempt } from "@/lib/adapters/failover";
 import { env } from "@/lib/config";
+import { getDestinationWeather } from "@/lib/weather";
 
 function attempted(attempts: AdapterAttempt[]) {
   return attempts.filter(a => a.outcome !== "skipped").map(a => a.adapter);
@@ -134,12 +135,25 @@ export async function searchTrips(input: TravelSearchInput) {
     { usedMock }
   );
 
+  // Hent vejr per destination (dedupliceret, parallel)
+  const destIds = Array.from(new Set(ranked.proposals.map((p) => p.destinationId)));
+  const weatherByDest = new Map<string, NonNullable<typeof ranked.proposals[0]["weather"]>>();
+  await Promise.all(
+    destIds.map(async (destId) => {
+      const dest = destinationCandidates.find((d) => d.id === destId);
+      if (!dest) return;
+      const weather = await getDestinationWeather(dest, input.departureDate, input.returnDate);
+      if (weather) weatherByDest.set(destId, weather);
+    })
+  );
+
   const status = ranked.proposals.length ? "ok" : "data_utilgængelig";
 
   return {
     status,
     proposals: ranked.proposals.map((proposal) => ({
       ...proposal,
+      weather: weatherByDest.get(proposal.destinationId) ?? undefined,
       isDemo: demoFlightIds.has(proposal.flight.id) || demoHotelIds.has(proposal.hotel.id),
     })),
     meta: ranked.meta,

@@ -10,6 +10,24 @@ import { TravelTypeChips } from "@/components/search/TravelTypeChips";
 import { formatDateShortDa } from "@/lib/format";
 import { SearchFormValues } from "@/components/search/defaults";
 
+// Thailand-tørsæson: november til marts. Vis hint når brugeren søger Thailand
+// uden for dette vindue.
+const THAILAND_KEYWORDS = ["thailand", "phuket", "bangkok", "krabi", "samui", "chiang mai", "hua hin", "pattaya"];
+const THAILAND_GOOD_MONTHS = new Set([11, 12, 1, 2, 3]);
+
+function THAILAND_HINT(values: SearchFormValues): boolean {
+  const q = values.destinationQuery?.toLowerCase() ?? "";
+  const isThailand = THAILAND_KEYWORDS.some((k) => q.includes(k));
+  if (!isThailand) return false;
+
+  const departMonth = new Date(values.departureDate + "T00:00:00").getMonth() + 1;
+  const returnMonth = new Date(values.returnDate + "T00:00:00").getMonth() + 1;
+  // Hvis begge måneder er uden for tørsæsonen, vis hint
+  const departGood = THAILAND_GOOD_MONTHS.has(departMonth);
+  const returnGood = THAILAND_GOOD_MONTHS.has(returnMonth);
+  return !departGood && !returnGood;
+}
+
 export default function SearchForm({
   initial,
   onSubmit,
@@ -91,6 +109,11 @@ export default function SearchForm({
             aria-describedby="budget-help"
           />
         </div>
+        {THAILAND_HINT(values) && (
+          <div className="travel-season-hint">
+            <strong>💡 Godt valg af periode for Thailand:</strong> Tørsæsonen er november–marts med solrigt vejr og lavere risiko for regn. Vælg datoer i dette vindue for det bedste strandvejr.
+          </div>
+        )}
         <button type="submit" disabled={!hasTravelType || isSearching} className="travel-submit">
           {isSearching ? "Søger …" : "Søg rejser"} <span aria-hidden="true">→</span>
         </button>

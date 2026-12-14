@@ -8,6 +8,8 @@ const D: Destination[] = [
     countryDa: "Spanien",
     countryEn: "Spain",
     tags: ["beach", "family"],
+    lat: 27.95,
+    lon: -15.58,
   },
   {
     id: "tenerife",
@@ -16,6 +18,8 @@ const D: Destination[] = [
     countryDa: "Spanien",
     countryEn: "Spain",
     tags: ["beach", "romance"],
+    lat: 28.29,
+    lon: -16.63,
   },
   {
     id: "lisbon",
@@ -24,6 +28,8 @@ const D: Destination[] = [
     countryDa: "Portugal",
     countryEn: "Portugal",
     tags: ["city", "family"],
+    lat: 38.72,
+    lon: -9.14,
   },
   {
     id: "majorca",
@@ -32,6 +38,8 @@ const D: Destination[] = [
     countryDa: "Spanien",
     countryEn: "Spain",
     tags: ["beach", "all_inclusive", "romance"],
+    lat: 39.57,
+    lon: 2.65,
   },
   {
     id: "phuket",
@@ -40,6 +48,8 @@ const D: Destination[] = [
     countryDa: "Thailand",
     countryEn: "Thailand",
     tags: ["beach", "romance"],
+    lat: 7.88,
+    lon: 98.39,
   },
   {
     id: "bangkok",
@@ -48,6 +58,8 @@ const D: Destination[] = [
     countryDa: "Thailand",
     countryEn: "Thailand",
     tags: ["city"],
+    lat: 13.76,
+    lon: 100.50,
   },
   {
     id: "krabi",
@@ -56,6 +68,8 @@ const D: Destination[] = [
     countryDa: "Thailand",
     countryEn: "Thailand",
     tags: ["beach", "romance"],
+    lat: 8.00,
+    lon: 98.91,
   },
   {
     id: "koh_samui",
@@ -64,6 +78,8 @@ const D: Destination[] = [
     countryDa: "Thailand",
     countryEn: "Thailand",
     tags: ["beach", "romance", "all_inclusive"],
+    lat: 9.51,
+    lon: 100.01,
   },
   {
     id: "chiang_mai",
@@ -72,6 +88,8 @@ const D: Destination[] = [
     countryDa: "Thailand",
     countryEn: "Thailand",
     tags: ["city", "family"],
+    lat: 18.79,
+    lon: 98.98,
   },
   {
     id: "hua_hin",
@@ -80,6 +98,8 @@ const D: Destination[] = [
     countryDa: "Thailand",
     countryEn: "Thailand",
     tags: ["beach", "family"],
+    lat: 12.53,
+    lon: 99.96,
   },
   {
     id: "pattaya",
@@ -88,6 +108,8 @@ const D: Destination[] = [
     countryDa: "Thailand",
     countryEn: "Thailand",
     tags: ["beach", "family", "all_inclusive"],
+    lat: 12.93,
+    lon: 100.88,
   },
 ];
 

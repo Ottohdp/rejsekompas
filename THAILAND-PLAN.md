@@ -13,7 +13,11 @@ Kryds af når arbejdet er færdigt **og verificeret** (tests + type-check + evt.
       - 3.2 rejsetid-straf: antal stop × vægt (`src/lib/scoring.ts`)
       - 3.3 strand-afstand-vægt ved "Strand/sol" (`src/lib/scoring.ts`, næsten allerede på plads)
       - 3.4 reasons[] pr. forslag (`buildReasons` udvidet med sæson + fly-info)
-- Fase 4: afventer
+- Fase 4: **færdig** (verificeret 2026-12-14) — vejr og sammenligning
+      - 4.1 vejrdata via Open-Meteo (`src/lib/weather.ts`, graceful degradation)
+      - 4.2 vejr vises i ProposalCard (`travel-card-weather`)
+      - 4.3 Thailand tørsæson-hint i SearchForm
+      - 4.4 Sammenligningsvisning `src/components/proposal/ProposalComparison.tsx`
 
 ## Fase 1 — Dækning: Thailand skal kunne søges
 Ingen afhængigheder. Rent data + config.
@@ -99,10 +103,10 @@ Kan bygges på mock-data, uafhængig af Fase 2.
 ## Fase 4 — UX: vejr og sammenligning
 Bygger på Fase 3's data.
 
-- [ ] 4.1 Hent vejrdata (Open-Meteo, gratis) pr. destination og periode → ny `src/lib/weather.ts`
-- [ ] 4.2 Vis vejr pr. forslag i `src/components/proposal/ProposalCard.tsx`
-- [ ] 4.3 Fremhæv anbefalet periode (marts/april for Thailand) i `SearchForm.tsx`
-- [ ] 4.4 Sammenligningsvisning (side-om-side) → ny komponent
+- [x] 4.1 Hent vejrdata (Open-Meteo, gratis) pr. destination og periode → ny `src/lib/weather.ts`
+- [x] 4.2 Vis vejr pr. forslag i `src/components/proposal/ProposalCard.tsx`
+- [x] 4.3 Fremhæv anbefalet periode (marts/april for Thailand) i `SearchForm.tsx`
+- [x] 4.4 Sammenligningsvisning (side-om-side) → ny komponent
 
 **Leverance:** bruger ser vejr, sammenligner og forstår valget.
 
@@ -123,6 +127,7 @@ Tilføjes her, i den fase de hører til (eller som "Fase 5" hvis uden for planen
 || 2026-12-14 | Google Flights-scraper (2.4) | `node scripts/google-flights-scraper.mjs --force` → 11 tilbud med pris/tid/rute/flyselskab/stop/varighed/mellemlufthavn, alle felter kryds-tjekket mod hånd-inspiceret DOM ||
 || 2026-12-14 | Fase 2 — reelle flypriser via Google Flights adapter (2.5, 2.7) | `tsc` exit 0 · 318/318 grønne · `POST /api/search` Phuket → `usedMock: false`, `flightSource: google-flights`, 11 tilbud fra 6468 DKK ||
 || 2026-12-14 | Fase 3 — scoring-logik (3.1-3.4) | `tsc` exit 0 · 320/320 grønne (2 nye tests: sæson + stops) · live `/api/search` viser `seasonScore`, `stopsScore`, `matchReasons` med sæson/fly-info ||
+|| 2026-12-14 | Fase 4 — vejr og sammenligning (4.1-4.4) | `tsc` exit 0 · 320/320 grønne · live `/api/search` med weather-objekt · `ProposalComparison.tsx` oprettet ||
 
 ## Regler for denne plan
 1. Enhver opgave jeg laver fremadrettet krydses af her, når den er **verificeret**.

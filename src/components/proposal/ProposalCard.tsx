@@ -1,6 +1,7 @@
 import { atlasLeaves } from "@/components/atlas/leaves";
 import { TripProposal } from "@/lib/types";
 import { formatDateShortDa, formatDKK, formatClockTimeDa, isPriceStale } from "@/lib/format";
+import { weatherLabel, weatherComfort } from "@/lib/weather";
 
 export function ScoreBadge({
   title,
@@ -82,6 +83,15 @@ export function ProposalCard({ proposal, label, budget }: {
             <p>{formatDateShortDa(proposal.flight.departDate)} – {formatDateShortDa(proposal.flight.returnDepartDate)}</p>
             <p>{directText} · Pool: {proposal.hotel.pool ? "ja" : "nej"}</p>
           </div>
+          {proposal.weather && (
+            <div className="travel-card-weather">
+              <span>{weatherLabel(proposal.weather.weathercode)}</span>
+              <span>
+                {Math.round(proposal.weather.temperatureMin)}° / {Math.round(proposal.weather.temperatureMax)}°
+              </span>
+              <span>{proposal.weather.precipitationSum.toFixed(0)} mm nedbør</span>
+            </div>
+          )}
           <div className="travel-card-price">
                       <strong>{formatDKK(proposal.totalBasisDKK)}</strong>
                       <p>Samlet basispris</p>

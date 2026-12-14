@@ -19,6 +19,9 @@ export type Destination = {
   countryEn: string;
   // coarse beach/city tags used in scoring
   tags: Array<"beach" | "city" | "family" | "romance" | "all_inclusive">;
+  // coordinates for weather lookups (Open-Meteo)
+  lat: number;
+  lon: number;
 };
 
 export type DateMode = "fixed" | "flex";
@@ -133,6 +136,15 @@ export type TripProposal = {
     seasonScore: number;
     stopsScore: number;
     totalBasisDKK: number;
+  };
+
+  // weather at destination during the trip
+  weather?: {
+    temperatureMax: number; // °C, warmest day in period
+    temperatureMin: number; // °C, coolest night in period
+    precipitationSum: number; // mm, total in period
+    weathercode: number; // WMO code, most frequent
+    days: number;
   };
 
   explanation: string;
