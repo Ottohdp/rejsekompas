@@ -2,9 +2,11 @@
 
 ## Hotelby og fly + hotel · kun lokal udvikling
 
-Vælg **Faste datoer** og en **Hotelby**. Valget udfylder destinationen. Klik **Hent priser fra Sunset** for at se fra-priser i DKK for hele opholdet, billigste først. Der søges på 1–30 nætter og 1–6 voksne. Sunset modtager datoer og voksne, men ikke en værelsesfordeling. Derfor tillader formularen kun ét værelse. Kontrollér belægning og afgifter ved kilden. Mangler antallet af nætter, vises kun hotelprisen med en advarsel. Afvigende antal nætter udelades.
+Vælg **Faste datoer** og en **Hotelby**. Brug **Hent fly og hotel** til at starte AirHint, Sunset og i Lissabon også INT, når belægningen tillader det. Svarene vises løbende. Billigste overslag gælder kun disse opslag, ikke den separate katalogsøgning. Sunset har et samlet tidsbudget på 25 sekunder og kan vise delresultater. Ved afvisning (403, 429 eller botbesked) holder serverprocessen mindst 15 minutters pause. Du kan også hente hver kilde separat. Klik **Hent priser fra Sunset** for at se fra-priser i DKK for hele opholdet, billigste først. Der søges på 1–30 nætter og 1–6 voksne. Sunset modtager datoer og voksne, men ikke en værelsesfordeling. Derfor tillader formularen kun ét værelse. Kontrollér belægning og afgifter ved kilden. Mangler antallet af nætter, vises kun hotelprisen med en advarsel. Afvigende antal nætter udelades.
 
-**Lissabon** er det eneste overlap med de aktuelle flyruter. Klik **Hent flypriser fra AirHint** (CPH, BLL eller AAL) og hent hotelpriser i valgfri rækkefølge:
+Alle ni hotelbyer kan også bruges til lokale flyopslag. Vælg CPH, BLL eller AAL som afgang, dog aldrig samme lufthavn som ankomst. Klik **Hent flypriser fra AirHint** og hent hotelpriser i valgfri rækkefølge. INT-eksemplet gælder kun Lissabon.
+
+Kontrol 14. december 2026 via `/api/flight-examples`: For februar 2027 fandt appen tur/retur-eksempler fra CPH til BRU, BUD, OTP, EDI, HAM, LIS, LJU og VRN samt fra AAL til CPH. Et nyt lokalt opslag med datoerne fra første viste række gav et præcist match i alle ni månedstabeller. Det er ikke en garanti for bestemte datoer, direkte fly eller andre afgangslufthavne. De nye lufthavne ændrer ikke demokataloget.
 
 - **Hent hotelpris fra INT Lisboa Suites** eller **Sammenlign hotelpriser → Lissabon**: Octorate og AirHint er begge i EUR. Det samme sted kan optræde i begge opslag. Hvert overslag omfatter kun ét ophold.
 - **Hent priser fra Sunset**: Indtast selv **Din kurs (DKK pr. EUR)**, når både fly og ophold matcher. Uden positiv kurs vises ingen sum i DKK. Kursen bruges kun i browseren.

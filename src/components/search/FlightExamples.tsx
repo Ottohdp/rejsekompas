@@ -1,34 +1,18 @@
-import { useState } from "react";
+import type { Lookup } from "./LocalPrices";
 import type { SearchFormValues } from "./defaults";
 import type { Flight } from "./TripEstimate";
 
-type Result = { exact: boolean; rows: Flight[]; source: string; fetchedAt: string };
+export type FlightResult = { exact: boolean; rows: Flight[]; source: string; fetchedAt: string };
 
-export default function FlightExamples({ values, onFlight }: { values: SearchFormValues; onFlight: (flight?: Flight) => void }) {
-  const [result, setResult] = useState<Result>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function lookup() {
-    onFlight(undefined);
-    setBusy(true);
-    setError("");
-    setResult(undefined);
-    try {
-      const response = await fetch("/api/flight-examples", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values),
-      });
-      if (response.status === 400) return setError("Tjek by, datoer og afgang fra CPH, BLL eller AAL.");
-      if (!response.ok) throw new Error();
-      const data: Result = await response.json();
-      const route = `https://deals.airhint.com/cheapest-deals/return/${values.fromAirportCode}/LIS/${Number(values.departureDate.slice(5, 7))}`;
-      if (values.destinationQuery === "Lissabon" && data.exact && data.source === route) {
-        onFlight(data.rows.filter(row => row.depart === values.departureDate && row.back === values.returnDate &&
-          Number.isSafeInteger(row.eur) && row.eur > 0).sort((a, b) => a.eur - b.eur)[0]);
-      }
-      setResult(data);
-    } catch { setError("AirHint kunne ikke læses. Prøv igen senere."); }
-    finally { setBusy(false); }
-  }
+export function exactFlight(values: SearchFormValues, airport?: string, data?: FlightResult) {
+  if (!airport || airport === values.fromAirportCode || data?.exact !== true) return;
+  const route = `https://deals.airhint.com/cheapest-deals/return/${values.fromAirportCode}/${airport}/${Number(values.departureDate.slice(5, 7))}`;
+  if (data.source !== route) return;
+  return data.rows.filter(row => row.depart === values.departureDate && row.back === values.returnDate &&
+    Number.isSafeInteger(row.eur) && row.eur > 0).sort((a, b) => a.eur - b.eur)[0];
+}
+
+export default function FlightExamples({ result, busy, error, lookup }: Lookup<FlightResult>) {
   return <aside className="mt-4 border-t pt-3 text-sm" aria-label="Vejledende flypriser">
     <button className="font-semibold underline underline-offset-4" type="button" disabled={busy} onClick={lookup}>
       {busy ? "Henter …" : "Hent flypriser fra AirHint"}

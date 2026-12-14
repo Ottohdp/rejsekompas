@@ -1,4 +1,4 @@
-import { fetchSunsetPrices, SUNSET_CITIES, type SunsetOffer } from "@/lib/sunsetHotels";
+import { fetchSunsetPrices, sunsetBlocked, SUNSET_CITIES, type SunsetOffer } from "@/lib/sunsetHotels";
 import { travelSearchInputSchema } from "@/lib/validation";
 
 // Live hotel prices from the sunset platform (9 cities). Reads are serialized
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   cache.forEach((value, k) => { if (Date.parse(value.fetchedAt) + ttl <= now) cache.delete(k); });
   const previous = cache.get(key);
   if (previous) return Response.json(previous);
-  if (busy || now < nextRead || cache.size >= 60) return fail(429);
+  if (busy || sunsetBlocked() || now < nextRead || cache.size >= 60) return fail(429);
   busy = true;
   nextRead = now + 4000;
   try {

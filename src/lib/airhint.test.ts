@@ -42,6 +42,21 @@ it("limits local reads, reuses the month but checks year and dates per search", 
   expect(fetchPage).toHaveBeenCalledTimes(1);
   expect(fetchPage).toHaveBeenCalledWith(source, expect.objectContaining({ redirect: "error" }));
 });
+it("maps hotel cities independently of demo destinations and rejects conflicting routes", async () => {
+  vi.stubEnv("NODE_ENV", "development");
+  const fetchPage = vi.fn(async (url: string) => new Response(html.replaceAll("CPH/LIS", url.split("/return/")[1].slice(0,7))));
+  vi.stubGlobal("fetch", fetchPage);
+  for (const changes of [{ destinationQuery: "København" }, { destinationQuery: "Hamborg", destinationId: "lisbon" }, { destinationQuery: "Hamb" }]) {
+    expect((await POST(request(changes))).status).toBe(400);
+  }
+  expect(fetchPage).not.toHaveBeenCalled();
+  for (const [destinationQuery, to] of Object.entries({ Bruxelles: "BRU", Budapest: "BUD", Bukarest: "OTP", Edinburgh: "EDI", Hamborg: "HAM", København: "CPH", Ljubljana: "LJU", Verona: "VRN" })) {
+    const fromAirportCode = to === "CPH" ? "AAL" : "CPH";
+    const res = await POST(request({ destinationQuery, fromAirportCode, departureDate: "2027-02-02", returnDate: "2027-02-13" }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ exact: true, source: source.replace("CPH/LIS", `${fromAirportCode}/${to}`) });
+  }
+});
 it("stops after a blocked page", async () => {
   vi.stubEnv("NODE_ENV", "development");
   const fetchPage = vi.fn(async () => new Response("blocked", { status: 403 }));

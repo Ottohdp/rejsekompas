@@ -7,10 +7,14 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 it("displays a separate hotel quote on demand and drops it when the group changes", async () => {
   vi.stubEnv("NODE_ENV", "development");
   const submit = vi.fn();
-  const fetchHotel = vi.fn(async () => Response.json({
-    stay: { amountEUR: 1324, taxEUR: 84, nights: 7 }, fetchedAt: new Date().toISOString(),
-    source: "https://book.octorate.com/",
-  }));
+  const fetchHotel = vi.fn(async (_url: string, init: RequestInit) => {
+    const { returnDate } = JSON.parse(String(init.body));
+    return Response.json({
+      stay: { amountEUR: 1324, taxEUR: 84, nights: returnDate === "2027-02-17" ? 7 : 8 },
+      fetchedAt: new Date().toISOString(),
+      source: `https://book.octorate.com/octobook/site/reservation/result.xhtml?lang=en&codice=787593&checkin=2027-02-10&checkout=${returnDate}&pax=3&children=0`,
+    });
+  });
   vi.stubGlobal("fetch", fetchHotel);
   render(<SearchForm initial={{ destinationQuery: "Lissabon", rooms: 2, travelersAdults: 3 }} onSubmit={submit} />);
   expect(fetchHotel).not.toHaveBeenCalled();

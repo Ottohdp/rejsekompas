@@ -1,31 +1,21 @@
-import { useState } from "react";
+import type { Lookup } from "./LocalPrices";
 import TripEstimate, { type PriceProps } from "./TripEstimate";
 import type { parseStay } from "@/lib/lisbonHotel";
 
-type Result = { stay: ReturnType<typeof parseStay>; fetchedAt: string; source: string };
+export type HotelResult = { stay: ReturnType<typeof parseStay>; fetchedAt: string; source: string };
 const euros = (amount: number) => `${amount.toLocaleString("da-DK")} EUR`;
 
-export default function HotelExample({ values, flight }: PriceProps) {
-  const [result, setResult] = useState<Result>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+export function intSource({ departureDate, returnDate, travelersAdults }: PriceProps["values"]) {
+  const params = new URLSearchParams({ lang: "en", codice: "787593", checkin: departureDate,
+    checkout: returnDate, pax: String(travelersAdults), children: "0" });
+  return `https://book.octorate.com/octobook/site/reservation/result.xhtml?${params}`;
+}
+
+export default function HotelExample({ values, flight, valid, result, busy, error, lookup }:
+  PriceProps & Lookup<HotelResult> & { valid: boolean }) {
   const { travelersAdults, rooms, departureDate, returnDate } = values;
-  if (travelersAdults < 1 || travelersAdults > 4 || rooms !== Math.ceil(travelersAdults / 2)) {
-    return <p className="mt-3 text-sm">INT Lisboa Suites: Vælg ét værelse til 1–2 voksne eller to til 3–4 voksne.</p>;
-  }
-  async function lookup() {
-    setBusy(true);
-    setResult(undefined);
-    setError("");
-    try {
-      const response = await fetch("/api/hotel-example", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values),
-      });
-      if (response.status === 400) return setError("Tjek datoerne og dine søgevalg.");
-      if (!response.ok) throw new Error();
-      setResult(await response.json());
-    } catch { setError("Hotellets side kunne ikke læses. Prøv igen senere."); }
-    finally { setBusy(false); }
+  if (!valid) {
+    return <p className="mt-3 text-sm">INT Lisboa Suites: Vælg gyldige datoer og ét værelse til 1–2 voksne eller to til 3–4 voksne.</p>;
   }
   const stay = result?.stay;
   return <aside aria-label="Hotelpris i Lissabon" className="mt-4 border-t pt-3 text-sm">

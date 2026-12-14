@@ -1,4 +1,5 @@
 import { parseMonth } from "@/lib/airhint";
+import { hotelAirport } from "@/lib/hotelFlights";
 import { EXTERNAL_DESTINATION_CODES, listDestinations } from "@/lib/mockOffers";
 import { travelSearchInputSchema } from "@/lib/validation";
 
@@ -26,9 +27,9 @@ export async function POST(request: Request) {
   const { fromAirportCode, destinationQuery, departureDate, returnDate, destinationId } = input.data;
   const city = listDestinations().find(d => [d.nameDa, d.nameEn].some(name =>
     name.toLowerCase() === destinationQuery.trim().toLowerCase()));
-  if (!city || (destinationId && destinationId !== city.id) || !["CPH", "BLL", "AAL"].includes(fromAirportCode)) return invalid();
-  const to = EXTERNAL_DESTINATION_CODES[city.id]?.flight;
-  if (!to) return invalid();
+  if ((destinationId && destinationId !== city?.id) || !["CPH", "BLL", "AAL"].includes(fromAirportCode)) return invalid();
+  const to = hotelAirport(destinationQuery) ?? (city && EXTERNAL_DESTINATION_CODES[city.id]?.flight);
+  if (!to || to === fromAirportCode) return invalid();
   const source = `https://deals.airhint.com/cheapest-deals/return/${fromAirportCode}/${to}/${Number(departureDate.slice(5,7))}`;
   const unavailable = () => Response.json({ error: "Ingen læsbar pristabel lige nu." }, { status: 503 });
   let entry = months.get(source);

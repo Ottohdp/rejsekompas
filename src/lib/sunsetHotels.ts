@@ -51,47 +51,76 @@ type CheckItem = { jid: string; hotel_id: string; done?: boolean; html?: string 
 type CheckJob = { jid?: string; done?: boolean; finished?: string; items?: CheckItem[] };
 
 async function getJson(url: string, city: SunsetCity): Promise<CheckJob | null> {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    try {
-      const r = await fetch(url, { headers: headers(city, "application/json, text/html"), signal: AbortSignal.timeout(20000), cache: "no-store" });
-      const t = await r.text();
-      if (t && (t[0] === "{" || t[0] === "[")) return JSON.parse(t);
-    } catch {
-      // retry with backoff
-    }
-    await sleep(1200 * (attempt + 1));
+  const data = JSON.parse(await readSunset(url, city, "application/json, text/html"));
+  if (!data || typeof data !== "object" || Array.isArray(data) || data.error) {
+    throw new Error("Invalid Sunset response");
   }
-  return null;
+  return data;
 }
 
-async function getHtml(url: string, city: SunsetCity): Promise<string | null> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const r = await fetch(url, { headers: headers(city, "text/html"), signal: AbortSignal.timeout(20000), cache: "no-store" });
-      if (r.ok) return await r.text();
-    } catch {
-      // retry with backoff
+// All cities share a backend. Keep the route gate active even if a later
+// refusal interrupted a partial result that we can still serve from cache.
+let blockedUntil = 0;
+export function sunsetBlocked() {
+  return Date.now() < blockedUntil;
+}
+
+function blockSunset(response: Response): never {
+  const retry = response.headers.get("retry-after")?.trim() ?? "";
+  const until = /^\d+$/.test(retry) ? Date.now() + Number(retry) * 1000 : Date.parse(retry);
+  blockedUntil = Math.max(blockedUntil, Date.now() + 15 * 60000, Number.isFinite(until) ? until : 0);
+  throw new Error("Sunset blocked");
+}
+
+type Session = SunsetCity & { deadline: number };
+
+async function readSunset(url: string, city: SunsetCity & { deadline?: number }, accept: string): Promise<string> {
+  if (sunsetBlocked()) throw new Error("Sunset blocked");
+  const remaining = (city.deadline ?? Infinity) - Date.now();
+  if (remaining <= 0) throw new Error("Sunset deadline exceeded");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.min(8000, remaining));
+  try {
+    const response = await fetch(url, { headers: headers(city, accept), signal: controller.signal, cache: "no-store" });
+    if (!response.ok) {
+      controller.abort();
+      if (response.status === 403 || response.status === 429) blockSunset(response);
+      throw new Error(`Sunset HTTP ${response.status}`);
     }
-    await sleep(1200 * (attempt + 1));
+    const text = (await response.text()).trim();
+    if (/"bot"\s*:\s*(?:"?1"?|true)|rate limit exceeded|<title>\s*access denied/i.test(text)) blockSunset(response);
+    if (!text) throw new Error("Missing Sunset response");
+    return text;
+  } finally {
+    clearTimeout(timer);
   }
-  return null;
+}
+
+function getHtml(url: string, city: SunsetCity) {
+  return readSunset(url, city, "text/html");
 }
 
 // The city availability job; both generations need it before the list carries prices.
-async function parentCheck(city: SunsetCity, uuid: string, from: string, to: string, adults: number, children: number): Promise<{ jid?: string } | null> {
+async function parentCheck(city: Session, uuid: string, from: string, to: string, adults: number, children: number): Promise<{ jid: string; complete: boolean }> {
   const start = new URLSearchParams({
     page: "search", dest_id: city.destId, lang: "1", t: "1", r: String(Math.random()), ui: uuid,
     dataFrom: from, dataTo: to, guestsAdults: String(adults), guestsChildren: String(children), use: "1",
   });
   let j = await getJson(`${city.baseUrl}/check/?${start}`, city);
-  if (!j) return null;
-  for (let k = 0; k < 40 && !(j.done && j.finished === "yes"); k++) {
-    const poll = new URLSearchParams({ page: "search", jid: String(j.jid), t: "1", r: String(Math.random()), ui: uuid });
+  if (!j?.jid) throw new Error("Missing Sunset parent job");
+  let jid = String(j.jid);
+  // The list can already contain prices while the city job is still pending.
+  // Reserve time for that read and any child jobs, rather than waiting a minute.
+  const until = Math.min(Date.now() + 12000, city.deadline - 5000);
+  while (!(j.done && j.finished === "yes")) {
+    if (Date.now() + 1500 > until) return { jid, complete: false };
+    await sleep(1500);
+    const poll = new URLSearchParams({ page: "search", jid, t: "1", r: String(Math.random()), ui: uuid });
     j = await getJson(`${city.baseUrl}/check/?${poll}`, city);
-    if (!j) return null;
-    if (!j.done) await sleep(1500);
+    if (!j || (!j.jid && j.done == null)) throw new Error("Invalid Sunset parent poll");
+    if (j.jid) jid = String(j.jid);
   }
-  return j;
+  return { jid, complete: true };
 }
 
 // --- old generation: prices sit inline in the list markup --------------------
@@ -136,21 +165,27 @@ export function parseOldList(html: string): SunsetOffer[] {
   return out;
 }
 
-async function fetchOld(city: SunsetCity, uuid: string, from: string, to: string, adults: number, children: number): Promise<SunsetOffer[]> {
+async function fetchOld(city: Session, uuid: string, from: string, to: string, adults: number, children: number): Promise<SunsetOffer[]> {
   const listParams = () => new URLSearchParams({
     sort: "Rating", order: "DESC", part: "1", s: "1", from, to,
     adults: String(adults), children: String(children), use_avail: "1",
     desid: city.destId, cityID: city.destId, fhid: "0", r: String(Math.random()), ui: uuid,
   });
   let html = await getHtml(`${city.baseUrl}/search/?${listParams()}`, city);
-  if (!html) return [];
-  if (/js-need-avail/.test(html)) {
-    await parentCheck(city, uuid, from, to, adults, children);
+  let offers = parseOldList(html);
+  let complete = true;
+  if (!offers.length && html.includes("js-need-avail")) {
+    const parent = await parentCheck(city, uuid, from, to, adults, children);
+    complete = parent.complete;
+    if (Date.now() + 1500 >= city.deadline) throw new Error("Sunset list pending");
     await sleep(1500);
     html = await getHtml(`${city.baseUrl}/search/?${listParams()}`, city);
-    if (!html) return [];
+    offers = parseOldList(html);
   }
-  return parseOldList(html);
+  if (!offers.length && (!complete || html.includes("js-need-avail") || !html.includes("js-hotellist-hotels"))) {
+    throw new Error("Unavailable Sunset list");
+  }
+  return offers;
 }
 
 // --- new generation: per-hotel rate jobs ------------------------------------
@@ -188,50 +223,78 @@ export function parseNewRate(html: string): { room: string; total: string; basis
   return { room, total, basis };
 }
 
-async function fetchNew(city: SunsetCity, uuid: string, from: string, to: string, adults: number, children: number, parentJid: string): Promise<SunsetOffer[]> {
+async function fetchNew(city: Session, uuid: string, from: string, to: string, adults: number, children: number, parentJid: string, complete: boolean): Promise<SunsetOffer[]> {
   const list = new URLSearchParams({ sort: "Rating", order: "DESC", part: "1", use_avail: "1", r: String(Math.random()), ui: uuid });
   const html = await getHtml(`${city.baseUrl}/search/?${list}`, city);
-  if (!html) return [];
   const ids = extractNewIds(html);
-  if (!ids.length) return [];
+  if (!ids.length) {
+    if (!complete || html.includes("js-need-avail") || !html.includes("js-hotellist-hotels")) {
+      throw new Error("Unavailable Sunset list");
+    }
+    return [];
+  }
   const q4 = new URLSearchParams({
     page: "search", use: "1", from, to, adults: String(adults), children: String(children),
     hotel_ids: ids.join(","), lang: "1", t: "2", cnt: "0", multihotelavail: "1",
     parent_jid: parentJid, r: String(Math.random()), ui: uuid,
   });
   const j4 = await getJson(`${city.baseUrl}/check/?${q4}`, city);
-  if (!j4) return [];
-  let jobs = (j4.items ?? []).map(x => ({ jid: x.jid, id: x.hotel_id }));
+  if (!Array.isArray(j4?.items) || (!j4.items.length && !j4.done)) {
+    throw new Error("Missing Sunset rate jobs");
+  }
+  const jobs = new Map<string, string>();
   const priced: Array<{ id: string; html: string }> = [];
-  for (let k = 0; k < 25 && jobs.length; k++) {
-    const q5 = new URLSearchParams({
-      page: "search", jid: jobs.map(x => x.jid).join(","), t: "2", multihotelavail: "1",
-      multihotelavailwithresult: "1", parent_jid: parentJid, r: String(Math.random()), ui: uuid,
-    });
-    const j5 = await getJson(`${city.baseUrl}/check/?${q5}`, city);
-    for (const it of (j5?.items ?? [])) {
-      if (it.done && it.html) { priced.push({ id: it.hotel_id, html: it.html }); jobs = jobs.filter(x => x.jid !== it.jid); }
-      else if (it.done) jobs = jobs.filter(x => x.jid !== it.jid);
+  function collect(items: CheckItem[]) {
+    for (const item of items) {
+      if (!item?.jid) throw new Error("Missing Sunset rate job id");
+      const jid = String(item.jid);
+      const id = jobs.get(jid);
+      if (!id || !item.done) continue;
+      if (item.hotel_id != null && String(item.hotel_id) !== id) throw new Error("Mismatched Sunset hotel");
+      if (item.html) priced.push({ id, html: item.html });
+      jobs.delete(jid);
     }
-    if (jobs.length) await sleep(1500);
+  }
+  for (const item of j4.items) {
+    if (!item.jid || !ids.includes(String(item.hotel_id))) throw new Error("Invalid Sunset rate job");
+    jobs.set(String(item.jid), String(item.hotel_id));
+  }
+  collect(j4.items);
+  try {
+    while (jobs.size) {
+      if (Date.now() + 1500 >= city.deadline) throw new Error("Sunset rates pending");
+      await sleep(1500);
+      const poll = new URLSearchParams({
+        page: "search", jid: Array.from(jobs.keys()).join(","), t: "2", multihotelavail: "1",
+        multihotelavailwithresult: "1", parent_jid: parentJid, r: String(Math.random()), ui: uuid,
+      });
+      const result = await getJson(`${city.baseUrl}/check/?${poll}`, city);
+      if (!Array.isArray(result?.items)) throw new Error("Invalid Sunset rate poll");
+      collect(result.items);
+    }
+  } catch (error) {
+    if (!priced.length) throw error;
   }
   const out: SunsetOffer[] = [];
   const names = parseNewList(html);
   for (const p of priced) {
     const rate = parseNewRate(p.html);
     if (!rate) continue;
-    const amount = rate.total.match(/([\d ]{2,8})/);
-    const totalDkk = amount ? Number(amount[1].replace(/\s/g, "")) : 0;
+    const amount = PRICE.exec(rate.total.replace(/\s+/g, " "));
+    if (!amount) continue;
+    const totalDkk = Number((amount[1] || amount[2]).replace(/\s/g, ""));
+    if (!Number.isFinite(totalDkk) || totalDkk <= 0) continue;
     const meta = names[p.id];
     const nights = rate.basis ? /(\d+)\s*(?:nights|nætter)/i.exec(rate.basis) : null;
     out.push({
       hotel: meta?.hotel ?? rate.room,
-      totalDkk: Number.isFinite(totalDkk) ? totalDkk : 0,
+      totalDkk,
       nights: nights ? Number(nights[1]) : null,
       url: meta?.url ?? null,
       room: meta ? rate.room : undefined,
     });
   }
+  if (!out.length && priced.length) throw new Error("Unreadable Sunset rates");
   return out;
 }
 
@@ -239,8 +302,8 @@ export type SunsetStay = { from: string; to: string; adults: number; children: n
 
 export async function fetchSunsetPrices(city: SunsetCity, stay: SunsetStay): Promise<SunsetOffer[]> {
   const uuid = crypto.randomUUID();
-  if (city.version === "old") return fetchOld(city, uuid, stay.from, stay.to, stay.adults, stay.children);
-  const parent = await parentCheck(city, uuid, stay.from, stay.to, stay.adults, stay.children);
-  if (!parent?.jid) return [];
-  return fetchNew(city, uuid, stay.from, stay.to, stay.adults, stay.children, String(parent.jid));
+  const session = { ...city, deadline: Date.now() + 25000 };
+  if (city.version === "old") return fetchOld(session, uuid, stay.from, stay.to, stay.adults, stay.children);
+  const parent = await parentCheck(session, uuid, stay.from, stay.to, stay.adults, stay.children);
+  return fetchNew(session, uuid, stay.from, stay.to, stay.adults, stay.children, parent.jid, parent.complete);
 }

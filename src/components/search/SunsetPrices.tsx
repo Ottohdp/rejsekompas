@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import type { Lookup } from "./LocalPrices";
 import type { SunsetOffer } from "@/lib/sunsetHotels";
 import TripEstimate, { type PriceProps } from "./TripEstimate";
 
@@ -8,6 +8,11 @@ const cities = [
   ["edinburgh", "Edinburgh"], ["hamburg", "Hamborg"], ["copenhagen", "København"],
   ["lisbon", "Lissabon"], ["ljubljana", "Ljubljana"], ["verona", "Verona"],
 ];
+export function sunsetSource(key?: string) {
+  const suffix = key === "budapest" ? "net" : key === "ljubljana" ? "com" : "org";
+  return `https://www.${key}-hotel.${suffix}`;
+}
+
 export function hotelCity(query: string) {
   const name = query.trim().toLowerCase();
   return cities.find(([key, da]) => key === name || da.toLowerCase() === name || (name === "lisboa" && key === "lisbon"));
@@ -23,44 +28,21 @@ export function HotelCitySelect({ query, onSelect }: { query: string; onSelect: 
         {cities.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
       </select>
     </label>
-    <p>Valget ændrer destinationen ovenfor. I Lissabon kan du også sammenligne med fly.</p>
+    <p>Valget ændrer destinationen ovenfor. Du kan også hente flypriser, hvis du rejser fra en anden lufthavn.</p>
   </section>;
 }
 
-type Result = { source: string; fetchedAt: string; offers: SunsetOffer[] };
-export default function SunsetPrices({ values, flight }: PriceProps) {
-  const [result, setResult] = useState<Result>();
-  const [rate, setRate] = useState("");
-  const dkkPerEuro = /^\d+(?:[.,]\d+)?$/.test(rate.trim()) ? Number(rate.replace(",", ".")) : 0;
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const active = useRef<AbortController | null>(null);
-  useEffect(() => () => active.current?.abort(), []);
-  const { departureDate, returnDate, travelersAdults, rooms } = values;
-  const nights = (Date.parse(returnDate) - Date.parse(departureDate)) / 86400000;
-  const valid = nights >= 1 && nights <= 30 && Number.isInteger(travelersAdults) && travelersAdults >= 1 && travelersAdults <= 6 && rooms === 1;
-  const city = hotelCity(values.destinationQuery);
-  if (!city) return null;
-  const [cityKey, name] = city;
-  async function lookup() {
-    const controller = new AbortController();
-    active.current = controller;
-    setBusy(true); setError(""); setResult(undefined);
-    try {
-      const res = await fetch("/api/sunset-prices", {
-        method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, destinationQuery: name, cityKey }),
-      });
-      if (res.status === 429) return setError("Sunset er optaget. Vent lidt og prøv igen.");
-      if (res.status === 400) return setError("Tjek datoerne og dine søgevalg.");
-      if (!res.ok) throw new Error();
-      const data: Result = await res.json();
-      const offers = data.offers.filter(o => (o.nights === nights || o.nights === null) && Number.isFinite(o.totalDkk) && o.totalDkk > 0)
-        .sort((a, b) => a.totalDkk - b.totalDkk);
-      setResult({ ...data, offers });
-    } catch { setError("Sunset kunne ikke læses. Prøv igen senere."); }
-    finally { setBusy(false); }
-  }
+export type SunsetResult = { source: string; fetchedAt: string; offers: SunsetOffer[] };
+export function validOffers(result: SunsetResult | undefined, nights: number) {
+  return result?.offers.filter(o => (o.nights === nights || o.nights === null) && Number.isFinite(o.totalDkk) && o.totalDkk > 0)
+    .sort((a, b) => a.totalDkk - b.totalDkk) ?? [];
+}
+
+export default function SunsetPrices({ values, flight, name, valid, result, busy, error, lookup, rate, setRate, dkkPerEuro }:
+  PriceProps & Lookup<SunsetResult> & {
+    name: string; valid: boolean; rate: string; setRate: (rate: string) => void; dkkPerEuro: number;
+  }) {
+  const { departureDate, returnDate, travelersAdults } = values;
   return <aside aria-label="Sunset" className="mt-3 text-sm">
     <div className="flex flex-wrap items-center gap-3">
       <button type="button" className="bg-stone-800 px-3 text-white disabled:opacity-50" disabled={!valid || busy} onClick={lookup}>
@@ -76,7 +58,7 @@ export default function SunsetPrices({ values, flight }: PriceProps) {
           {` · Hentet ${new Date(result.fetchedAt).toLocaleString("da-DK")}`}</p>
         {!result.offers.length ? <p>Ingen læsbare priser for opholdet. Prøv igen senere.</p> : <>
           <p>Vejledende fra-priser for hele opholdet, ikke bookingpriser. Tjek værelse og afgifter hos hotellet.</p>
-          {flight && result.offers.some(o => o.nights === nights) && <>
+          {flight && result.offers.some(o => o.nights !== null) && <>
             <label className="my-2 flex flex-wrap items-center gap-2">Din kurs (DKK pr. EUR)
               <input inputMode="decimal" className="w-28 border bg-background px-2" value={rate} maxLength={12}
                 onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }}
