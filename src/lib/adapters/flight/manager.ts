@@ -1,57 +1,62 @@
-// Manager that tries flight adapters in order:
-// 1. AviationStack (free, 100/mo)
-// 2. FlightAPI (free, 20-30 credits)
-// 3. Mock data (always available fallback)
+// Manager that tries flight adapters in order, with failover:
+//   Ktemia → AviationStack → FlightAPI → mock (always last)
 //
+// See ../failover for error classification, cooldowns and priority overrides.
 import { FlightAdapter, SearchResult, FlightOffer } from "@/lib/adapters/base";
+import { AdapterChain, resolveAdapterOrder } from "@/lib/adapters/failover";
 import { AviationStackAdapter } from "@/lib/adapters/flight/aviationstack";
 import { FlightApiAdapter } from "@/lib/adapters/flight/flightapi";
+import { KtemiaFlightAdapter } from "@/lib/adapters/flight/ktemia";
 import { mockFlightOffers } from "@/lib/mockOffers";
 import { env } from "@/lib/config";
 import { TravelSearchInput } from "@/lib/types";
-import { logger, withTimeout } from "@/lib/utils";
+
+export type FlightSearchInput = {
+  fromAirportCode: string;
+  departDate: string;
+  returnDate: string;
+  destinationId?: string | null;
+  adults?: number;
+};
 
 export class FlightAdapterManager {
-  private adapters: FlightAdapter[] = [];
+  private chain: AdapterChain<FlightAdapter, FlightSearchInput, FlightOffer>;
 
   constructor() {
-    if (env.aviationStackKey) this.adapters.push(new AviationStackAdapter());
-    if (env.flightApiKey) this.adapters.push(new FlightApiAdapter());
-    this.adapters.push(new MockFlightAdapter());
+    // Ktemia: unified travel API (flights + hotels), try first for both
+    const registered: FlightAdapter[] = [];
+    if (env.ktemiaKey) registered.push(new KtemiaFlightAdapter());
+    if (env.aviationStackKey) registered.push(new AviationStackAdapter());
+    if (env.flightApiKey) registered.push(new FlightApiAdapter());
+    registered.push(new MockFlightAdapter());
+
+    this.chain = new AdapterChain<FlightAdapter, FlightSearchInput, FlightOffer>({
+      label: "flights",
+      adapters: resolveAdapterOrder(registered, env.adapterOrderFlights),
+      call: (adapter, input) => adapter.searchFlights(input),
+      isValidItem: ({ priceBasisDKKPerAdult: price }) => Number.isFinite(price) && price > 0,
+      cooldownSeconds: env.fallbackCooldownSeconds,
+    });
   }
 
-  async searchFlights(input: {
-    fromAirportCode: string;
-    departDate: string;
-    returnDate: string;
-    destinationId?: string | null;
-  }): Promise<SearchResult<FlightOffer>> {
-    let lastError: string | undefined;
+  /** Adapter names in the order they will be tried. */
+  order(): string[] {
+    return this.chain.order();
+  }
 
-    for (const adapter of this.adapters) {
-      try {
-        // Timeout wrapper: 15s for all adapters
-        const result = await withTimeout(adapter.searchFlights(input), 15000, `${adapter.name} flights`);
+  /** Adapters currently parked after a failure, with the remaining cooldown. */
+  parked() {
+    return this.chain.parked();
+  }
 
-        const items = result.items.filter(
-          ({ priceBasisDKKPerAdult: price }) => Number.isFinite(price) && price > 0
-        );
-        if (items.length > 0) {
-          return { ...result, items };
-        }
-        if (result.error) lastError = result.error;
-      } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : String(e);
-        logger.error(`FlightAdapterManager - ${adapter.name} failed: ${msg}`);
-        lastError = msg;
-      }
-    }
+  /** Drop all cooldowns (used by tests and an explicit manual retry). */
+  reset(): void {
+    this.chain.reset();
+  }
 
-    const mockResult = await new MockFlightAdapter().searchFlights(input);
-    return {
-      ...mockResult,
-      error: lastError ? `All adapters empty/failed. Last: ${lastError}` : undefined,
-    };
+  async searchFlights(input: FlightSearchInput): Promise<SearchResult<FlightOffer>> {
+    const { result } = await this.chain.run(input);
+    return result;
   }
 }
 
@@ -65,6 +70,7 @@ class MockFlightAdapter implements FlightAdapter {
     departDate: string;
     returnDate: string;
     destinationId?: string | null;
+    adults?: number;
   }): Promise<SearchResult<FlightOffer>> {
     // Build a TravelSearchInput-compatible object for mockFlightOffers
     const searchInput: TravelSearchInput = {

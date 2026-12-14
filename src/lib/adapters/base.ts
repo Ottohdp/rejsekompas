@@ -12,6 +12,7 @@ export interface FlightAdapter {
     departDate: string;
     returnDate: string;
     destinationId?: string | null;
+    adults?: number;
   }): Promise<SearchResult<FlightOffer>>;
 }
 
@@ -25,6 +26,8 @@ export interface HotelAdapter {
     destinationName?: string | null;
     checkInDate: string;
     checkOutDate: string;
+    adults?: number;
+    rooms?: number;
   }): Promise<SearchResult<HotelOffer>>;
 }
 
@@ -34,6 +37,8 @@ export interface SearchResult<T> {
   adapter: string;
   usedMock: boolean;
   error?: string;
+  /** Every adapter the failover chain tried, in order, with the outcome. */
+  attempts?: import("@/lib/adapters/failover").AdapterAttempt[];
 }
 
 export type FlightOffer = import("@/lib/types").FlightOffer;

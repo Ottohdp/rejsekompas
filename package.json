@@ -9,11 +9,15 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:livepilot": "vitest run --config vitest.livepilot.config.ts",
+    "test:sunsetlive": "vitest run --config vitest.sunsetlive.config.ts",
+    "test:live": "vitest run --config vitest.live.config.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",
     "next": "14.2.35",
+    "node-html-parser": "^9.0.21",
     "playwright": "^1.65.2",
     "react": "^18",
     "react-dom": "^18",

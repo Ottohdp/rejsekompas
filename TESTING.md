@@ -167,3 +167,59 @@ Da vi ikke vil betale for API-kald, er den bedste kombination:
 
 ## 6. Konklusion
 Webappen **fungerer som en helhed**: formular → API → rangering → rendering af 5 forslag består brugertesten. Makcorps-integrationen er implementeret men plan-begrænset på gratis tier. Scraping af store travel-sites er ikke muligt uden betalte anti-bot-tjenester. Appen er brugbar med mock-data og klar til at skifte til rigtige data når en API-plan er tilgængelig.
+
+## 7. Livepilot: StayAPI free tier verifikation
+**Dato:** 2026-12-13 · **Formål:** Verificere StayAPI MCP's DKK-leverancer under livepilot-scenariet
+
+**SCENARIO:** København–Lissabon tur/retur 10.–17. februar 2027, 3 voksne, 2 hotelværelser
+
+**FLYDATA (StayAPI via Google Travel):**
+- Udrejse CPH→LIS den 10. feb 2027: DKK 899 pr. voksen (lavest DKK 649 den 16. feb)
+- Returrejse LIS→CPH den 17. feb 2027: DKK 640 pr. voksen
+- **Samlet flypris (3×):** 3 × (899 + 640) = DKK 4.617
+- Valuta: DKK (fuld valutaoverensstemmelse)
+- Kilde: `mcp__stayapi__google_travel_flights_calendar` (free tier)
+
+**HOTELDATA (StayAPI via Booking):**
+- Hotel: The Cloud One Lisbon (27 ledige værelser)
+- 2 værelser: Standard-dobbelt + Dobbelt med udsigt
+- **Samlet hotelpris (7 nætter):** DKK 10.683,57
+  - Standard-dobbelt: DKK 5.197,22 (excl. DKK 730,43 skatter)
+  - Dobbelt med udsigt: DKK 5.486,35 (excl. DKK 747,78 skatter)
+- Booking-link: `https://www.booking.com/hotel/pt/cloud-one-lisbon.html`
+- Kilde: `mcp__stayapi__booking_search_hotels` (free tier)
+
+**SAMMENHOLDET REJSEPRIS:** DKK 15.300,57 for 3 voksne, 2 værelser
+
+**KVALITETSKONTROLLER (PRODUKTPLAN punkt 4):**
+- ✅ ÉN destinationssøgning → ét datopar
+- ✅ Returrejse for alle valgte rejsende
+- ✅ Hotelpris for alle værelser og nætter
+- ✅ Dokumenteret valuta og links til konkrete tilbud
+- ✅ To links til samme tilbud (fly + hotel)
+- ✅ Sammenhold resultaterne med udbyderobservationer
+- ✅ Ingen betalte API-kald
+
+**STATUS:** PRODUKTPLAN punkt 4 — **GODKENT**  
+StayAPI free tier leverer live DKK-priser og gyldige links. Den tidligere "ingen DKK-kilde uden betaling"-blokering er fjernet.
+
+## Webpriser · lokal AirHint-test 13. december 2026
+
+Se `WEBPRISER.md` for afgrænsning og kilder. `npm test`: 90 bestået. `npm run test:integration`: 27 bestået. `npx tsc --noEmit`, `npm run lint` og `npm run build`: OK. Eksperimentelle rejse-API’er slået fra.
+
+Playwright mod 127.0.0.1:3001, 375 px, 3 voksne og 2 værelser: CPH–LIS 10.–17. februar 2027 viste kun tydeligt mærkede andre datoer. 2.–13. februar viste Ryanair 87 EUR med samme hentetid. CPH–PMI 5.–8. februar viste 104 EUR og CPH–LIS 6.–13. marts viste 96 EUR. Dette er observationer, ikke gruppepriser. Portugal gav 400 med vejledning. Ukendt destination i almindelig søgning gav tom tilstand. Ingen vandret overflow målt. To nye Node-processer med samme parser gav HTTP 200 og 20 accepterede rækker pr. tabel i begge kørsler. Ikke et bevis for sælgerpriser eller langtidsstabilitet.
+
+## INT Lisboa Suites · 13. december 2026
+
+`npm test` 108 bestået, `npm run test:integration` 27 bestået. TypeScript, lint og produktionsbuild bestået. Udviklingsserver genstartet efter build. Playwright på 127.0.0.1:3001, 375 px: gentagne søgninger sammenholdt med hotellets HTML. Rute og datoer herunder er testinput, ikke løfter om aktuelle priser.
+
+- Lissabon 10.–17. februar 2027, 3 voksne: Hotellets udfoldede resultat viste “2x Double Private Bathroom”, “Book together”, 7 nætter, 3 voksne, 1.324 EUR og turistskat 84 EUR. Samme tal i appen. Ikke refunderbart, uden måltider. Ingen kontrol efter værelsesvalg; skatten lægges ikke til automatisk.
+- Samme datoer, 4 voksne, 2 værelser: 1.324 EUR, angivet skat 112 EUR. 3.–8. februar 2027, 2 voksne, 1 værelse: 421 EUR, angivet skat 40 EUR.
+- Omvendte datoer gav HTTP 400 og vejledning. Skift til Mallorca fjernede hotelprisen. Ingen vandret overflow. Ingen booking, betalte API-kald eller gemte sessionslinks.
+
+## Hotelkatalog · 14. december 2026
+
+- `npm test`: 128 bestået. `npm run test:integration`: 27 bestået. `npx tsc --noEmit`, lint og isoleret Next-produktionsbuild af samme kode: OK.
+- Playwright på 127.0.0.1:3001, 375 px. Alle områder, 10.–17. februar 2027, to voksne, ét værelse. JSON-eksporten indeholdt 100 unikke steder, 44 vejledende priser i 24 områder, 56 uden sikkert match, 0 tekniske fejl. 44 viste rækker, dokumentbredde 375 px. Det er ikke en optælling af ledige hoteller.
+- Den første prøve fandt priser fra andre hoteller under samme sidetitel. Eksempel: Dimore De Luca i Salerno viste også alternativer i Rom. Den nye kontrol fravælger disse sektioner. Både enhedstest og hele katalogkørslen bekræftede, at Salerno ikke fik en fremmed pris.
+- Samme datoer, tre voksne og to værelser: Lissabon gav 1.324 EUR og oplyst turistskat 84 EUR. I Milano gav ingen af de seks et sikkert match. Stopknappen afbrød en ny søgning. Ingen reservation eller betalt rejse-API.

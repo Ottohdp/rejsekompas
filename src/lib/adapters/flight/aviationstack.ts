@@ -9,7 +9,8 @@ export class AviationStackAdapter implements FlightAdapter {
   readonly kind = "api" as const;
   readonly name = "aviationstack";
 
-  async searchFlights(): Promise<SearchResult<FlightOffer>> {
+  async searchFlights(input: Parameters<FlightAdapter["searchFlights"]>[0]): Promise<SearchResult<FlightOffer>> {
+    void input; // No supported query until the provider can supply a verified offer.
     if (!env.aviationStackKey) {
       return { items: [], source: "api", adapter: this.name, usedMock: false, error: "no key" };
     }
@@ -21,7 +22,7 @@ export class AviationStackAdapter implements FlightAdapter {
       source: "api",
       adapter: this.name,
       usedMock: false,
-      error: "AviationStack does not provide bookable round-trip fares",
+      error: "no offers: AviationStack does not provide bookable round-trip fares",
     };
   }
 }

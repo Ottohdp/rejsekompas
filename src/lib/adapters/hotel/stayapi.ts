@@ -10,14 +10,15 @@ export class StayApiAdapter implements HotelAdapter {
   readonly kind = "api" as const;
   readonly name = "stayapi";
 
-  async searchHotels(): Promise<SearchResult<HotelOffer>> {
+  async searchHotels(input: Parameters<HotelAdapter["searchHotels"]>[0]): Promise<SearchResult<HotelOffer>> {
+    void input; // No supported query until the provider can supply a verified offer.
     return {
       items: [],
       source: "api",
       adapter: this.name,
       usedMock: false,
       error: env.stayApiKey
-        ? "StayAPI requires a mapped hotel ID; destination search is unsupported"
+        ? "no offers: StayAPI requires a mapped hotel ID; destination search is unsupported"
         : "no key",
     };
   }

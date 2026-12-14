@@ -1,5 +1,8 @@
 "use client";
 
+import HotelCatalog from "./HotelCatalog";
+import HotelExample from "./HotelExample";
+import FlightExamples from "./FlightExamples";
 import React, { useState } from "react";
 import { TravelType } from "@/lib/types";
 import { defaultFormValues } from "@/components/search/defaults";
@@ -252,6 +255,15 @@ export default function SearchForm({
         Budget for fly og hotel. Bagage, transfer, måltider og afgifter kan være ukendte.
         {values.dateMode === "flex" && ` Fleksible datoer: ${formatDateShortDa(values.departureDate)} – ${formatDateShortDa(values.returnDate)} (±${values.flexDays} dage).`}
       </p>
+      {process.env.NODE_ENV === "development" && values.destinationQuery.trim() && values.dateMode === "fixed" && (
+        <React.Fragment key={JSON.stringify(values)}>
+          <FlightExamples values={values} />
+          {/^(lissabon|lisbon|lisboa)$/i.test(values.destinationQuery.trim()) && <HotelExample values={values} />}
+        </React.Fragment>
+      )}
+      {process.env.NODE_ENV === "development" && values.dateMode === "fixed" && (
+        <HotelCatalog key={`catalog:${JSON.stringify(values)}`} values={values} />
+      )}
     </form>
   );
 }

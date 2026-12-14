@@ -3,7 +3,12 @@ import { scoreAndRankTrip } from "@/lib/scoring";
 import { FlightOffer, HotelOffer, TravelSearchInput } from "@/lib/types";
 import { flightManager } from "@/lib/adapters/flight/manager";
 import { hotelManager } from "@/lib/adapters/hotel/manager";
+import type { AdapterAttempt } from "@/lib/adapters/failover";
 import { env } from "@/lib/config";
+
+function attempted(attempts: AdapterAttempt[]) {
+  return attempts.filter(a => a.outcome !== "skipped").map(a => a.adapter);
+}
 
 export async function searchTrips(input: TravelSearchInput) {
   const allDestinations = listDestinations();
@@ -58,10 +63,15 @@ export async function searchTrips(input: TravelSearchInput) {
   const demoHotelIds = new Set<string>();
   let flightSource = "mock";
   let hotelSource = "mock";
+  let flightAttempts: AdapterAttempt[] = [];
+  let hotelAttempts: AdapterAttempt[] = [];
 
-  for (const pair of destinationCandidates.length > 0 ? datePairs : []) {
+  for (const pair of datePairs.length > 0 ? datePairs : []) {
     if (!tryProviders) {
-      const demo = offersForDates(pair.depart, pair.return, input.fromAirportCode, destinationCandidates.map(({ id }) => id));
+      const candidateIds = destinationCandidates.length > 0
+        ? destinationCandidates.map(({ id }) => id)
+        : [];
+      const demo = offersForDates(pair.depart, pair.return, input.fromAirportCode, candidateIds);
       allFlights.push(...demo.flights);
       allHotels.push(...demo.hotels);
       for (const offer of demo.flights) demoFlightIds.add(offer.id);
@@ -74,24 +84,29 @@ export async function searchTrips(input: TravelSearchInput) {
       departDate: pair.depart,
       returnDate: pair.return,
       destinationId: flightDestCode,
+      adults: input.travelersAdults,
     });
     allFlights.push(...(flightResult.usedMock ? flightResult.items : normalizeProviderIds(flightResult.items, flightDestCode)));
     if (flightResult.usedMock) for (const offer of flightResult.items) demoFlightIds.add(offer.id);
     if (flightResult.items.length > 0 && flightSource === "mock") {
       flightSource = flightResult.adapter;
     }
+    if (flightResult.attempts?.length) flightAttempts = flightResult.attempts;
 
     const hotelResult = await hotelManager.searchHotels({
       destinationId: hotelDestCode,
       destinationName: matchedDest.nameEn,
       checkInDate: pair.depart,
       checkOutDate: pair.return,
+      adults: input.travelersAdults,
+      rooms: input.rooms,
     });
     allHotels.push(...(hotelResult.usedMock ? hotelResult.items : normalizeProviderIds(hotelResult.items, hotelDestCode)));
     if (hotelResult.usedMock) for (const offer of hotelResult.items) demoHotelIds.add(offer.id);
     if (hotelResult.items.length > 0 && hotelSource === "mock") {
       hotelSource = hotelResult.adapter;
     }
+    if (hotelResult.attempts?.length) hotelAttempts = hotelResult.attempts;
   }
 
   // Deduplicate by id (same flight/hotel can appear across date pairs in flex mode)
@@ -133,18 +148,10 @@ export async function searchTrips(input: TravelSearchInput) {
       hotels: hotelSource,
       scraping: false,
       mock: usedMock,
-      // Which adapters were attempted (in priority order)
-      adaptersAttempted: tryProviders ? [
-        ...(env.aviationStackKey ? ["aviationstack"] : []),
-        ...(env.flightApiKey ? ["flightapi"] : []),
-        "mock",
-      ] : ["mock"],
-      hotelAdaptersAttempted: tryProviders ? [
-        ...(env.stayApiKey ? ["stayapi"] : []),
-        ...(env.hotelbedsKey ? ["hotelbeds"] : []),
-        ...(env.makcorpsKey ? ["makcorps"] : []),
-        "mock",
-      ] : ["mock"],
+      adaptersAttempted: tryProviders ? attempted(flightAttempts) : ["mock"],
+      hotelAdaptersAttempted: tryProviders ? attempted(hotelAttempts) : ["mock"],
+      flightFailover: flightAttempts,
+      hotelFailover: hotelAttempts,
     },
   };
 }

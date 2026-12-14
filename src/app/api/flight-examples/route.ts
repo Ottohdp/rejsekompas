@@ -1,0 +1,53 @@
+import { parseMonth } from "@/lib/airhint";
+import { EXTERNAL_DESTINATION_CODES, listDestinations } from "@/lib/mockOffers";
+import { travelSearchInputSchema } from "@/lib/validation";
+
+// A development-only, user-triggered comparison. Never feed these rows to scoring.
+type Snapshot = { rows: ReturnType<typeof parseMonth>; fetchedAt: string };
+const months = new Map<string, { until: number; pending: Promise<Snapshot> }>();
+let pausedUntil = 0;
+
+async function load(source: string): Promise<Snapshot> {
+  const response = await fetch(source, {
+    redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error("Unavailable");
+  const rows = parseMonth(await response.text(), source);
+  if (!rows.length) throw new Error("No verifiable rows");
+  return { rows, fetchedAt: new Date().toISOString() };
+}
+
+export async function POST(request: Request) {
+  if (process.env.NODE_ENV !== "development") return new Response(null, { status: 404 });
+  const invalid = () => Response.json({ error: "Vælg en konkret by og faste datoer." }, { status: 400 });
+  if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return invalid();
+  const input = travelSearchInputSchema.safeParse(await request.json().catch(() => null));
+  if (!input.success || input.data.dateMode !== "fixed") return invalid();
+  const { fromAirportCode, destinationQuery, departureDate, returnDate, destinationId } = input.data;
+  const city = listDestinations().find(d => [d.nameDa, d.nameEn].some(name =>
+    name.toLowerCase() === destinationQuery.trim().toLowerCase()));
+  if (!city || (destinationId && destinationId !== city.id) || !["CPH", "BLL", "AAL"].includes(fromAirportCode)) return invalid();
+  const to = EXTERNAL_DESTINATION_CODES[city.id]?.flight;
+  if (!to) return invalid();
+  const source = `https://deals.airhint.com/cheapest-deals/return/${fromAirportCode}/${to}/${Number(departureDate.slice(5,7))}`;
+  const unavailable = () => Response.json({ error: "Ingen læsbar pristabel lige nu." }, { status: 503 });
+  let entry = months.get(source);
+  if (!entry || entry.until <= Date.now()) {
+    if (pausedUntil > Date.now()) return unavailable();
+    entry = { until: Date.now() + 900_000, pending: load(source) };
+    months.set(source, entry);
+  }
+  try {
+    const { rows, fetchedAt } = await entry.pending;
+    const month = rows.filter(row => row.depart.startsWith(departureDate.slice(0,7)));
+    const exact = month.filter(row => row.depart === departureDate && row.back === returnDate);
+    const distance = (row: typeof month[number]) => Math.abs(Date.parse(row.depart) - Date.parse(departureDate)) +
+      Math.abs(Date.parse(row.back) - Date.parse(returnDate));
+    const selected = exact.length ? exact : month.sort((a,b) => distance(a) - distance(b));
+    return Response.json({ source, fetchedAt, exact: !!exact.length, rows: selected.slice(0,3) });
+  } catch {
+    months.delete(source);
+    pausedUntil = Date.now() + 900_000;
+    return unavailable();
+  }
+}

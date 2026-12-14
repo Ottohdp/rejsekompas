@@ -80,7 +80,9 @@ export function scoreAndRankTrip(
   const proposalsRaw: TripProposal[] = [];
 
   for (const f of flights) {
+    if (!Number.isFinite(f.priceBasisDKKPerAdult) || f.priceBasisDKKPerAdult <= 0) continue;
     for (const h of hotels.filter((x) => x.destinationId === f.destinationId)) {
+      if (!Number.isFinite(h.priceBasisDKKPerRoom) || h.priceBasisDKKPerRoom <= 0) continue;
       if (h.checkInDate !== f.arriveDate || h.checkOutDate !== f.returnDepartDate) {
         continue;
       }
@@ -185,6 +187,7 @@ export function scoreAndRankTrip(
           nearBeachScore,
           directFlightScore,
           travelTypeScore,
+          totalBasisDKK,
         },
         explanation: "",
       };
