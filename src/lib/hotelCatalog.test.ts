@@ -4,6 +4,13 @@ import { defaultFormValues as defaults } from "@/components/search/defaults";
 
 it("contains distinct public properties with exact destination matching", () => {
   expect(hotels.length).toBeGreaterThanOrEqual(100);
+  // Thailand coverage (Fase 1.4): every Thai city has bookable properties.
+  const thaiCities = ["Bangkok", "Chiang Mai", "Hua Hin", "Koh Samui", "Krabi", "Pattaya", "Phuket"];
+  for (const city of thaiCities) {
+    expect(byCity(city).length, city).toBeGreaterThan(0);
+    expect(byCity(city).every((h) => h.country === "TH"), city).toBe(true);
+  }
+  expect(byCity("thailand")).toHaveLength(0); // country is not a city
   expect(new Set(hotels.map(h => h.id)).size).toBe(hotels.length);
   expect(hotels.every(h => /^\d+$/.test(h.id) && h.name && h.city && /^[A-Z]{2}$/.test(h.country))).toBe(true);
   expect(byCity(" ROMA ").length).toBeGreaterThan(20);
