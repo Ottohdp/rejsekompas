@@ -1,0 +1,174 @@
+{
+  "updatedAt": "2026-12-14T21:41:41.615Z",
+  "queries": {
+    "CPH-HKT-2027-03-15-2027-03-22": {
+      "from": "CPH",
+      "to": "HKT",
+      "depart": "2027-03-15",
+      "return": "2027-03-22",
+      "fetchedAt": "2026-12-14T21:41:41.615Z",
+      "source": "google-flights",
+      "offers": [
+        {
+          "priceDkk": 6495,
+          "departTime": "15.05",
+          "arriveTime": "18.55",
+          "arriveDayOffset": "+1",
+          "from": "CPH",
+          "to": "HKT",
+          "airline": "Qatar",
+          "stops": 1,
+          "durationMin": 1310,
+          "layovers": [
+            "DOH"
+          ],
+          "raw": "21 timer 50 minutter / CPH–HKT / 1 mellemlanding / 9 timer 25 minutter DOH / 741 kg CO2e / -22 % udledning | 6.495 kr."
+        },
+        {
+          "priceDkk": 6916,
+          "departTime": "10.15",
+          "arriveTime": "06.30",
+          "arriveDayOffset": "+1",
+          "from": "CPH",
+          "to": "HKT",
+          "airline": "Etihad",
+          "stops": 1,
+          "durationMin": 855,
+          "layovers": [
+            "AUH"
+          ],
+          "raw": "14 timer 15 minutter / CPH–HKT / 1 mellemlanding / 1 time 30 minutter AUH / 662 kg CO2e / -30 % udledning | 6.916 kr."
+        },
+        {
+          "priceDkk": 7215,
+          "departTime": "13.00",
+          "arriveTime": "09.00",
+          "arriveDayOffset": "+1",
+          "from": "CPH",
+          "to": "HKT",
+          "airline": "Finnair",
+          "stops": 1,
+          "durationMin": 840,
+          "layovers": [
+            "HEL"
+          ],
+          "raw": "14 timer / CPH–HKT / 1 mellemlanding / 1 time HEL / 843 kg CO2e / -11 % udledning | 7.215 kr."
+        },
+        {
+          "priceDkk": 8063,
+          "departTime": "13.50",
+          "arriveTime": "09.10",
+          "arriveDayOffset": "+1",
+          "from": "CPH",
+          "to": "HKT",
+          "airline": "THAI",
+          "stops": 1,
+          "durationMin": 800,
+          "layovers": [
+            "BKK"
+          ],
+          "raw": "13 timer 20 minutter / CPH–HKT / 1 mellemlanding / 1 time 20 minutter BKK / 925 kg CO2e / Gns. udledning | 8.063 kr."
+        },
+        {
+          "priceDkk": 6468,
+          "departTime": "10.15",
+          "arriveTime": "23.50",
+          "arriveDayOffset": "+1",
+          "from": "CPH",
+          "to": "HKT",
+          "airline": "Etihad",
+          "stops": 1,
+          "durationMin": 1895,
+          "layovers": [
+            "AUH"
+          ],
+          "raw": "31 timer 35 minutter / CPH–HKT / 1 mellemlanding / 18 timer 45 minutter AUH / 669 kg CO2e / -30 % udledning | 6.468 kr."
+        },
+        {
+          "priceDkk": 7286,
+          "departTime": "15.00",
+          "arriveTime": "18.10",
+          "arriveDayOffset": "+1",
+          "from": "CPH",
+          "to": "HKT",
+          "airline": "SWISS",
+          "stops": 2,
+          "durationMin": 1270,
+          "layovers": [],
+          "raw": "21 timer 10 minutter / CPH–HKT / 2 mellemlandinger / ZRH, MCT / 883 kg CO2e / -7 % udledning | 7.286 kr."
+        },
+        {
+          "priceDkk": 7327,
+          "departTime": "15.05",
+          "arriveTime": "12.55",
+          "arriveDayOffset": "+1",
+          "from": "CPH",
+          "to": "HKT",
+          "airline": "Qatar",
+          "stops": 1,
+          "durationMin": 950,
+          "layovers": [
+            "DOH"
+          ],
+          "raw": "15 timer 50 minutter / CPH–HKT / 1 mellemlanding / 3 timer 25 minutter DOH / 773 kg CO2e / -19 % udledning | 7.327 kr."
+        },
+        {
+          "priceDkk": 7916,
+          "departTime": "18.20",
+          "arriveTime": "17.50",
+          "arriveDayOffset": "+1",
+          "from": "CPH",
+          "to": "HKT",
+          "airline": "Lufthansa",
+          "stops": 2,
+          "durationMin": 1050,
+          "layovers": [],
+          "raw": "17 timer 30 minutter / CPH–HKT / 2 mellemlandinger / MUC, AUH / 855 kg CO2e / -10 % udledning | 7.916 kr."
+        },
+        {
+          "priceDkk": 8364,
+          "departTime": "17.35",
+          "arriveTime": "16.30",
+          "arriveDayOffset": "+1",
+          "from": "CPH",
+          "to": "HKT",
+          "airline": "Austrian",
+          "stops": 2,
+          "durationMin": 1015,
+          "layovers": [],
+          "raw": "16 timer 55 minutter / CPH–HKT / 2 mellemlandinger / VIE, BKK / 879 kg CO2e / -7 % udledning | 8.364 kr."
+        },
+        {
+          "priceDkk": 8527,
+          "departTime": "13.50",
+          "arriveTime": "09.35",
+          "arriveDayOffset": "+1",
+          "from": "CPH",
+          "to": "HKT",
+          "airline": "THAI",
+          "stops": 1,
+          "durationMin": 825,
+          "layovers": [
+            "BKK"
+          ],
+          "raw": "13 timer 45 minutter / CPH–HKT / 1 mellemlanding / 1 time 40 minutter BKK / 918 kg CO2e / Gns. udledning | 8.527 kr."
+        },
+        {
+          "priceDkk": 12070,
+          "departTime": "17.40",
+          "arriveTime": "14.15",
+          "arriveDayOffset": "+1",
+          "from": "CPH",
+          "to": "HKT",
+          "airline": "Bangkok Airways",
+          "stops": 1,
+          "durationMin": 875,
+          "layovers": [
+            "BKK"
+          ],
+          "raw": "14 timer 35 minutter / CPH–HKT / 1 mellemlanding / 2 timer 5 minutter BKK / 840 kg CO2e / -11 % udledning | 12.070 kr."
+        }
+      ]
+    }
+  }
+}

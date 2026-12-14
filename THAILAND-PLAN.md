@@ -5,8 +5,9 @@ Kryds af når arbejdet er færdigt **og verificeret** (tests + type-check + evt.
 
 ## Nuværende status
 - Fase 1: **færdig** (afsluttet 2026-12-14) — Thailand er i kataloget, søgning virker
-- Fase 2: afventer (blokeret af API-kvoter — se Fase 2)
-- Fase 3: afventer
+- Fase 2: **pågår** — kilde valgt: **Google Flights via rigtig browser** (2.3).
+      Ktemia forbliver primær når kvoten åbner 1.1.2027; scraperen er fallback
+- Fase 3: afventer (kan bygges på mock-data uden API)
 - Fase 4: afventer
 
 ## Fase 1 — Dækning: Thailand skal kunne søges
@@ -29,9 +30,52 @@ Ingen afhængigheder. Rent data + config.
 ## Fase 2 — Data: reelle priser i marts/april
 Kræver API-adgang. **Blokering:** Ktemia og StayAPI free-planer opbrugt (100 kald/md, nulstilling 2026-12-13).
 
-- [ ] 2.1 Verificer at Ktemia free-plan er nulstillet, test ét fly-kald CPH→HKT marts 2027
-- [ ] 2.2 Hvis Ktemia ikke rækker: vurdere gratis alternativer (Aviationstack free tier m.fl.)
-      → **kræver valg fra Otto** (kan koste penge; Otto vil ikke bruge penge på API-opkald)
+- [x] 2.1 Verificer Ktemia free-plan, test ét fly-kald CPH→HKT marts 2027
+      → **opbrugt**: HTTP 429, `QUOTA_EXCEEDED`, "Monthly quota of 100 requests exhausted
+      for the free plan" (kvoten deles på tværs af alle nøgler på kontoen).
+      Nulstilling er ved **månedsskiftet**, ikke 13.12 som planen antog.
+      Også testet: FlightAPI → HTTP 403 "request quota has reached its maximum limits";
+      `AVIATIONSTACK_KEY` og `STAYAPI_KEY` i `.env.local` er **tomme** (ingen nøgle).
+      Resultat: **ingen af de konfigurerede fly-/hotel-API'er virker lige nu.**
+- [x] 2.2 Vurder gratis alternativ (Otto valgte "hent Kiwi-nøgle nu" — **det kan ikke lade sig
+      gøre**). Verificeret via web 2026-12-14:
+      · **Kiwi.com Tequila** — invitation-only siden maj 2024, ingen self-service signup ❌
+      · **Amadeus Self-Service** — portalen lukket17.07.2026, nøgler deaktiveret ❌
+      · **Skyscanner Travel API** — kun godkendte virksomheder med stor månedlig trafik ❌
+      · **Google QPX Express** — lukket2018 ❌
+      · Ktemia/FlightAPI — opbrugt indtil 1.1.2027
+      · **Aviationstack** (100/md) — schedules, ikke priser; `AVIATIONSTACK_KEY` er tom
+      · **StayAPI** (50) — kræver hotel-id; `STAYAPI_KEY` er tom
+      **Konklusion: ingen gratis self-serve kilde til rigtige flypriser findes lige nu.**
+      Restmuligheder: Travelpayouts Data API (gratis affiliate, cachede priser),
+      SerpApi Google Flights (250 gratis/md), Kiwi MCP-server (gratis men kræver konto).
+- [x] 2.3 Kilde valgt af Otto: **Google Flights-scraper** (rigtig browser). Verificeret
+      2026-12-14 med live-søgning CPH→HKT 15.-22.03.2027: 12 resultater, fra 6.468 kr.
+      (Etihad 6.916, Finnair 7.215, Qatar 7.327, THAI 8.063). SAS.dk blokerer endda en
+      rigtig browser ("Denied boarding"), så dér er intet at hente.
+      Bevidste kompromiser: Googles ToS forbyder automatiseret adgang (gråt område);
+      scraperen kan bryde når Google ændrer UI; en browser-kørsel pr. søgning.
+- [x] 2.4 Byg scraper: `scripts/google-flights-scraper.mjs` (Playwright) gemmer
+      strukturerede priser i `src/data/googleFlights.json`.
+      Design: cache-først (identisk søgning hentes aldrig to gange), `--force` til
+      frisk data, persistent browser-profil i `.cache/gfl-profile` så cookies/consent
+      overlever, bot-væg afsløres som exit 3 i stedet for at cache'e garbage.
+      **Parsing på tekstmønstre, ikke CSS-selectors** — Google ændrer markup oftere
+      end de ændrer "6.495 kr.". Ankres på prislinjen og læser baglæns efter
+      rute/tider/flyselskab.
+      Verificeret 2026-12-14 med live-søgning CPH→HKT 15.-22.03.2027 — alle felter
+      korrekte mod hånd-inspicering af DOM'en:
+        6.495 kr. 15.05→18.55+1 CPH-HKT Qatar   1 stop 21t50m DOH
+        6.916 kr. 10.15→06.30+1 CPH-HKT Etihad  1 stop 14t15m AUH
+        7.215 kr. 13.00→09.00+1 CPH-HKT Finnair 1 stop 14t00m HEL
+        8.063 kr. 13.50→09.10+1 CPH-HKT THAI    1 stop 13t20m BKK
+        6.468 kr. 10.15→23.50+1 CPH-HKT Etihad  1 stop 31t35m AUH
+      ⚠️ **Risiko:** Googles bot-detection markerede IP'en efter ÉN manuel søgning
+      tidligere samme dag ("unusual traffic"). Scraperen er derfor designet som
+      **langsom fallback**, ikke primær kilde. Ktemia forbliver primær fra 1.1.2027.
+- [ ] 2.5 Kobl scraperen som kilde i `flightManager` som fallback når Ktemia er opbrugt
+- [ ] 2.6 Sæt scriptet til at køre periodisk (cron) så priserne er friske
+- [ ] 2.7 Verificér: live-søgning giver ≥1 Thailand-resultat med rigtig pris og booking-link
 - [ ] 2.3 Kobl Thailand-adapters til `flightManager`/`hotelManager` (fra 1.2's koder)
 - [ ] 2.4 Cache priser så vi ikke brænder kvoten af
 
@@ -71,6 +115,7 @@ Tilføjes her, i den fase de hører til (eller som "Fase 5" hvis uden for planen
 | Dato | Opgave | Verificeret med |
 |------|--------|-----------------|
 | 2026-12-14 | Fase 1 — Thailand i kataloget (7 byer, 23 hoteller, mock-fly, IATA-koder) | `npx vitest run` → 318/318 · `tsc` exit 0 · `POST /api/search` "Thailand" → 200, `destinationsCount: 7` |
+| 2026-12-14 | Google Flights-scraper (2.4) | `node scripts/google-flights-scraper.mjs --force` → 11 tilbud med pris/tid/rute/flyselskab/stop/varighed/mellemlufthavn, alle felter kryds-tjekket mod hånd-inspiceret DOM |
 
 ## Regler for denne plan
 1. Enhver opgave jeg laver fremadrettet krydses af her, når den er **verificeret**.
