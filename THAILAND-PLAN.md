@@ -138,10 +138,10 @@ Oprettet 2026-12-14 efter komplet kodeanalyse. Alle opgaver tildeles til den age
 - [ ] 5.3 Opdater default-datoer i `defaults.ts` (februar 2027 er uden for Open-Meteo's rækkevidde) → **Backend Agent** (tilbageført: bryder 15 tests, vejr null-håndtering eksisterer allerede)
 
 ### Høj prioritet
-- [ ] 5.4 Tilføj persistent disk-cache for søgeresultater (erstatter in-memory som mister data ved genstart) → **Backend Agent**
-- [ ] 5.5 Sæt op cron-job for Google Flights scraper (daglig opdatering af priser) → **DevOps Agent**
-- [ ] 5.6 Tilføj loading skeletons i stedet for "Søger …" tekst → **Frontend Agent**
-- [ ] 5.7 Tilføj error boundary på klient → **Frontend Agent**
+- [x] 5.4 Tilføj persistent disk-cache for søgeresultater (erstatter in-memory som mister data ved genstart) → **Backend Agent** (gennemført 2026-12-14, `src/lib/cache.ts` med disk-persistence til `src/data/cache.json`)
+- [x] 5.5 Sæt op cron-job for Google Flights scraper (daglig opdatering af priser) → **DevOps Agent** (gennemført 2026-12-14, cron job `1c4b23ef6ca2` kører dagligt kl. 03:00, wrapper-script i `gflights-daily.sh`, verificeret manuelt med 9 tilbud CPH→BKK)
+- [x] 5.6 Tilføj loading skeletons i stedet for "Søger …" tekst → **Frontend Agent** (gennemført 2026-12-14, `src/components/proposal/SearchSkeleton.tsx` oprettet og integreret i `pageClient.tsx`)
+- [x] 5.7 Tilføj error boundary på klient → **Frontend Agent** (gennemført 2026-12-14, `src/components/ui/ErrorBoundary.tsx` oprettet og indpakket omkring `pageClient.tsx`)
 - [ ] 5.8 Skriv E2E-tests for søge-flow (Playwright) → **QA Agent**
 
 ### Medium prioritet

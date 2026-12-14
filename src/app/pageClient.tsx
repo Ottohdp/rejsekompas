@@ -3,6 +3,8 @@
 import { useState } from "react";
 import SearchForm from "@/components/search/SearchForm";
 import ProposalsList from "@/components/proposals/ProposalsList";
+import SearchSkeleton from "@/components/proposal/SearchSkeleton";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { SearchFormValues } from "@/components/search/defaults";
 import { TripProposal } from "@/lib/types";
 import "./travel-layouts.css";
@@ -44,7 +46,8 @@ export default function HomePage() {
   }
 
   return (
-    <main className="travel-app">
+    <ErrorBoundary>
+      <main className="travel-app">
       <div className="solkyst">
         <div className="travel-shell">
           <header className="travel-header">
@@ -62,13 +65,19 @@ export default function HomePage() {
           <div className="solkyst-art" aria-hidden="true" />
           <SearchForm onSubmit={submit} isSearching={search.kind === "loading"} />
           <div className="solkyst-feedback">
-            <p role="status" className="travel-status">
-              {search.kind === "loading" && "Søger efter fly og hoteller …"}
-              {search.kind === "empty" && "Ingen forslag matcher din søgning. Prøv en anden destination, andre datoer, et højere budget eller færre faste krav."}
-              {search.kind === "results" && (search.proposals.every((p) => p.isDemo !== false)
-                ? `Viser ${search.proposals.length} demoforslag, som ikke kan bookes.`
-                : `Viser ${search.proposals.length} forslag.`)}
-            </p>
+            {search.kind === "loading" ? (
+              <SearchSkeleton count={3} />
+            ) : (
+              <>
+                <p role="status" className="travel-status">
+                  {search.kind === "empty" && "Ingen forslag matcher din søgning. Prøv en anden destination, andre datoer, et højere budget eller færre faste krav."}
+                  {search.kind === "results" && (search.proposals.every((p) => p.isDemo !== false)
+                    ? `Viser ${search.proposals.length} demoforslag, som ikke kan bookes.`
+                    : `Viser ${search.proposals.length} forslag.`)}
+
+                </p>
+              </>
+            )}
             {search.kind === "error" && <p role="alert" className="travel-alert">Søgningen kunne ikke gennemføres. Prøv igen om lidt.</p>}
             {search.kind === "invalid" && <p role="alert" className="travel-alert">{search.message}</p>}
             {search.kind === "results" && <a href="#rejseforslag">Se rejseforslag <span aria-hidden="true">↓</span></a>}
@@ -81,5 +90,6 @@ export default function HomePage() {
         </section>
       )}
     </main>
+    </ErrorBoundary>
   );
 }
