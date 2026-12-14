@@ -54,10 +54,9 @@ it("answers 400 without a JSON content type", async () => {
   expect((await post(validBody, "text/plain")).status).toBe(400);
 });
 
-it("answers 400 when the body does not parse, fails the schema or is not fixed", async () => {
+it("answers 400 when the body does not parse or fails the schema", async () => {
   expect((await post("{not json")).status).toBe(400);
   expect((await post({ ...validBody, travelersAdults: 0 })).status).toBe(400);
-  expect((await post({ ...validBody, dateMode: "flex" })).status).toBe(400);
 });
 
 it("answers 400 when the destinationId contradicts the matched city", async () => {

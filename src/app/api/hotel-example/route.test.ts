@@ -51,7 +51,6 @@ it("answers 400 when the body does not parse or fails the schema", async () => {
 
 it("answers 400 for every Lisbon-specific and party-size rule", async () => {
   for (const patch of [
-    { dateMode: "flex" },
     { destinationQuery: "Gran Canaria" },
     { destinationId: "GC" },
     { travelersAdults: 5 },

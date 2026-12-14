@@ -20,10 +20,11 @@ async function load(source: string): Promise<Snapshot> {
 
 export async function POST(request: Request) {
   if (process.env.NODE_ENV !== "development") return new Response(null, { status: 404 });
-  const invalid = () => Response.json({ error: "Vælg en konkret by og faste datoer." }, { status: 400 });
+  const invalid = () => Response.json({ error: "Vælg en konkret by og en gyldig datoperiode." }, { status: 400 });
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return invalid();
   const input = travelSearchInputSchema.safeParse(await request.json().catch(() => null));
-  if (!input.success || input.data.dateMode !== "fixed") return invalid();
+  // Base dates: flexible searches still price the exact dates shown on the form.
+  if (!input.success) return invalid();
   const { fromAirportCode, destinationQuery, departureDate, returnDate, destinationId } = input.data;
   const city = listDestinations().find(d => [d.nameDa, d.nameEn].some(name =>
     name.toLowerCase() === destinationQuery.trim().toLowerCase()));

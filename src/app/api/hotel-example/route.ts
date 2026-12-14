@@ -21,8 +21,9 @@ export async function POST(request: Request) {
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return invalid();
   const parsed = travelSearchInputSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return invalid();
-  const { dateMode, destinationQuery, destinationId, departureDate, returnDate, travelersAdults, rooms } = parsed.data;
-  if (dateMode !== "fixed" || !/^(lissabon|lisbon|lisboa)$/i.test(destinationQuery.trim()) ||
+  const { destinationQuery, destinationId, departureDate, returnDate, travelersAdults, rooms } = parsed.data;
+  // Base dates again: a flexible search still books against the dates on the form.
+  if (!/^(lissabon|lisbon|lisboa)$/i.test(destinationQuery.trim()) ||
       (destinationId && destinationId !== "lisbon") || travelersAdults > 4 || rooms !== Math.ceil(travelersAdults / 2)) return invalid();
 
   // This seller suggests rooms from party size. parseStay checks the actual room count independently.

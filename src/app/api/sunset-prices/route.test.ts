@@ -55,10 +55,9 @@ it("answers 400 when the body does not parse or fails the schema", async () => {
   expect((await post({ ...validBody, travelersAdults: 0 })).status).toBe(400);
 });
 
-it("answers 400 for an unknown city, a non-fixed mode or too many adults", async () => {
+it("answers 400 for an unknown city or too many adults", async () => {
   for (const patch of [
     { cityKey: "nowhere" },
-    { dateMode: "flex" },
     { travelersAdults: 7 },
   ] as const) {
     expect((await post({ ...validBody, ...patch })).status).toBe(400);

@@ -16,9 +16,11 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const parsed = travelSearchInputSchema.safeParse(body);
   if (!parsed.success) return fail(400);
-  const { dateMode, departureDate, returnDate, travelersAdults } = parsed.data;
+  const { departureDate, returnDate, travelersAdults } = parsed.data;
   const city = SUNSET_CITIES.find(c => c.key === body.cityKey);
-  if (!city || dateMode !== "fixed" || travelersAdults > 6) return fail(400);
+  // Flex searches use the form's base dates; offsets are applied only when the
+  // trip is scored, so the dates shown to the user are the ones to look up.
+  if (!city || travelersAdults > 6) return fail(400);
   const nights = (Date.parse(returnDate) - Date.parse(departureDate)) / 86400000;
   if (!Number.isInteger(nights) || nights < 1 || nights > 30) return fail(400);
 

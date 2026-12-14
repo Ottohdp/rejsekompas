@@ -42,7 +42,7 @@ it("uses only the official hotel page on explicit local Lisbon searches, caching
   vi.stubGlobal("fetch", fetchHotel);
   expect((await post()).status).toBe(404);
   vi.stubEnv("NODE_ENV", "development");
-  for (const changes of [{ destinationQuery: "Lis" }, { destinationId: "majorca" }, { dateMode: "flex" }, { rooms: 1 }]) {
+  for (const changes of [{ destinationQuery: "Lis" }, { destinationId: "majorca" }, { rooms: 1 }]) {
     expect((await post(changes)).status).toBe(400);
   }
   expect(fetchHotel).not.toHaveBeenCalled();
