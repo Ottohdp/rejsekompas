@@ -6,6 +6,7 @@ import { hotelManager } from "@/lib/adapters/hotel/manager";
 import type { AdapterAttempt } from "@/lib/adapters/failover";
 import { env } from "@/lib/config";
 import { getDestinationWeather } from "@/lib/weather";
+import { addSearchHistory } from "@/lib/searchHistory";
 
 function attempted(attempts: AdapterAttempt[]) {
   return attempts.filter(a => a.outcome !== "skipped").map(a => a.adapter);
@@ -148,6 +149,24 @@ export async function searchTrips(input: TravelSearchInput) {
   );
 
   const status = ranked.proposals.length ? "ok" : "data_utilgængelig";
+
+  // Gem søgninger til prishistorik (ikke-blokerende, fejl tolereres)
+  for (const proposal of ranked.proposals) {
+    try {
+      addSearchHistory({
+        destinationId: proposal.destinationId,
+        destinationLabel: proposal.destinationLabel,
+        departureDate: input.departureDate,
+        returnDate: input.returnDate,
+        totalBasisDKK: proposal.totalBasisDKK,
+        flightBasisDKKTotal: proposal.flightBasisDKKTotal,
+        hotelBasisDKKTotal: proposal.hotelBasisDKKTotal,
+        fetchedAt: Date.now(),
+      });
+    } catch {
+      // Prishistorik er best effort; fejl må ikke blokere søgningen
+    }
+  }
 
   return {
     status,

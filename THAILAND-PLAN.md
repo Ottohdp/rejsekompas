@@ -152,8 +152,8 @@ Oprettet 2026-12-14 efter komplet kodeanalyse. Alle opgaver tildeles til den age
 ### Lav prioritet
 - [ ] 5.12 Brugerkonto og gemte søgninger → **Fullstack Agent**
 - [ ] 5.13 Prisalarmer (email notifikation) → **Fullstack Agent**
-- [ ] 5.14 Prishistorik per søgning → **Backend Agent**
-- [ ] 5.15 README og API-dokumentation → **Doc Agent**
+- [x] 5.14 Prishistorik per søgning → **Backend Agent** (gennemført 2026-12-14, `src/lib/searchHistory.ts` med disk-persistence til `src/data/searchHistory.json`, `/api/search-history` GET/POST endpoint, integreret i `searchTrips.ts`, 4 nye tester)
+- [x] 5.15 README og API-dokumentation → **Doc Agent** (gennemført 2026-12-14, omfattende README.md med projektstruktur, API-endpoints, adaptere, miljøvariabler, testning, cron-jobs)
 
 ## Afsluttede opgaver
 
