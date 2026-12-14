@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ProposalCard } from "@/components/proposal/ProposalCard";
+import { ProposalComparison } from "@/components/proposal/ProposalComparison";
 import { TripProposal } from "@/lib/types";
 import { compareHotelRatings, pickTopKinds } from "@/lib/pickKinds";
 
@@ -36,6 +37,7 @@ export default function ProposalsList({ proposals, budget }: { proposals: TripPr
           />
         ))}
       </div>
+      {proposals.length > 1 && <ProposalComparison proposals={sorted} />}
     </>
   );
 }

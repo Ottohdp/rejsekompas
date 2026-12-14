@@ -6,6 +6,7 @@
 import { FlightAdapter, SearchResult, FlightOffer } from "@/lib/adapters/base";
 import { env } from "@/lib/config";
 import { cache, cacheKey } from "@/lib/cache";
+import { EXTERNAL_DESTINATION_CODES } from "@/lib/mockOffers";
 
 export class FlightApiAdapter implements FlightAdapter {
   readonly kind = "api" as const;
@@ -24,8 +25,17 @@ export class FlightApiAdapter implements FlightAdapter {
     }
 
     // FlightAPI trackbyroute expects a specific destination airport code,
-    // but our input only has destinationId (internal id). We skip if no concrete dest.
-    const destCode = input.destinationId ?? "";
+    // but our input only has destinationId (internal id like "phuket"). Map it
+    // to IATA via EXTERNAL_DESTINATION_CODES. If destinationId is already a
+    // 3-letter IATA code (as in some tests), use it directly.
+    let destCode: string | undefined;
+    if (input.destinationId && /^[A-Z]{3}$/.test(input.destinationId)) {
+      destCode = input.destinationId;
+    } else {
+      destCode = input.destinationId
+        ? EXTERNAL_DESTINATION_CODES[input.destinationId]?.flight
+        : undefined;
+    }
     if (!destCode || destCode.length < 2) {
       return { items: [], source: "api", adapter: this.name, usedMock: false, error: "no destination code" };
     }

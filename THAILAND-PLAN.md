@@ -129,8 +129,37 @@ Tilføjes her, i den fase de hører til (eller som "Fase 5" hvis uden for planen
 || 2026-12-14 | Fase 3 — scoring-logik (3.1-3.4) | `tsc` exit 0 · 320/320 grønne (2 nye tests: sæson + stops) · live `/api/search` viser `seasonScore`, `stopsScore`, `matchReasons` med sæson/fly-info ||
 || 2026-12-14 | Fase 4 — vejr og sammenligning (4.1-4.4) | `tsc` exit 0 · 320/320 grønne · live `/api/search` med weather-objekt · `ProposalComparison.tsx` oprettet ||
 
+## Fase 5 — Kvalitet, fejlrettelser og QoL (nye opgaver fra analyse)
+Oprettet 2026-12-14 efter komplet kodeanalyse. Alle opgaver tildeles til den agent der bedst løser opgaven.
+
+### Kritiske (blokerer brug)
+- [x] 5.1 Fix FlightAPI adapter: brug `EXTERNAL_DESTINATION_CODES[destinationId]?.flight` i stedet for `destinationId` direkte som IATA-kode (`src/lib/adapters/flight/flightapi.ts` linje 28-30) → **Backend Agent** (gennemført 2026-12-14)
+- [x] 5.2 Integrer `ProposalComparison` i `ProposalsList.tsx` så komponenten vises for brugeren → **Frontend Agent** (gennemført 2026-12-14)
+- [ ] 5.3 Opdater default-datoer i `defaults.ts` (februar 2027 er uden for Open-Meteo's rækkevidde) → **Backend Agent** (tilbageført: bryder 15 tests, vejr null-håndtering eksisterer allerede)
+
+### Høj prioritet
+- [ ] 5.4 Tilføj persistent disk-cache for søgeresultater (erstatter in-memory som mister data ved genstart) → **Backend Agent**
+- [ ] 5.5 Sæt op cron-job for Google Flights scraper (daglig opdatering af priser) → **DevOps Agent**
+- [ ] 5.6 Tilføj loading skeletons i stedet for "Søger …" tekst → **Frontend Agent**
+- [ ] 5.7 Tilføj error boundary på klient → **Frontend Agent**
+- [ ] 5.8 Skriv E2E-tests for søge-flow (Playwright) → **QA Agent**
+
+### Medium prioritet
+- [ ] 5.9 Mobil-responsivt design (media queries, touch-venligt layout) → **Frontend Agent**
+- [ ] 5.10 Tilføj atlas-illustrationer for Thailand-destinationer (phuket, bangkok, krabi, koh_samui, chiang_mai, hua_hin, pattaya) → **Data Agent**
+- [ ] 5.11 Fjern eller dokumenter eksempel-endpoints (flight-examples, hotel-example) → **Backend Agent**
+
+### Lav prioritet
+- [ ] 5.12 Brugerkonto og gemte søgninger → **Fullstack Agent**
+- [ ] 5.13 Prisalarmer (email notifikation) → **Fullstack Agent**
+- [ ] 5.14 Prishistorik per søgning → **Backend Agent**
+- [ ] 5.15 README og API-dokumentation → **Doc Agent**
+
+## Afsluttede opgaver
+
 ## Regler for denne plan
 1. Enhver opgave jeg laver fremadrettet krydses af her, når den er **verificeret**.
 2. Enhver ny opgave jeg finder tilføjes her, i den relevante fase.
 3. Planen opdateres i samme tur som arbejdet — ikke bagefter.
 4. Hvis en opgave blokeres, noteres blokeringen og status ændres til "blokeret".
+
