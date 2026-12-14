@@ -20,6 +20,7 @@ export default defineConfig({
       "**/dist/**",
       "tests/integration/**",
       "**/ktemia.livepilot.test.ts",
+      "**/*.live.test.ts",
     ],
   },
 });

@@ -16,6 +16,30 @@ Find et offentligt Octorate-link fra overnatningsstedet. Kontrollér navn, adres
 
 Syv yderligere id'er fra den spanske søgning mangler pristest: `367407` (Mallorca), `551189` (Valencia), `119390` og `758953` (Barcelona), `342390` og `118934` (Sevilla), `107526` (Salamanca). Kontrollér især, om grupper eller søsterhoteller er dubletter. Et bookinglink alene er ikke en verificeret pris.
 
+## Hotelpriser i 9 byer · sunset-platformen · 14. december 2026
+
+`src/lib/sunsetHotels.ts` henter priser fra samme platform som lisbon-hotel.org, udvidet til ni byer. Kørsel med datoerne 10.–17. februar 2027, 2 voksne, gav priser i alle ni byer:
+
+| By | Kilde | Version | Fundne priser (DKK, hele opholdet) |
+|---|---|---|---|
+| Lissabon | lisbon-hotel.org | ny | 4.694 – 40.444 |
+| Verona | verona-hotel.org | ny | 5.434 – 14.119 |
+| Edinburgh | edinburgh-hotel.org | ny | 9.485 – 28.739 |
+| Bukarest | bucharest-hotel.org | gammel | 5.299 – 9.104 |
+| Hamborg | hamburg-hotel.org | gammel | 3.179 – 19.364 |
+| Bruxelles | brussels-hotel.org | gammel | 5.828 – 13.343 |
+| København | copenhagen-hotel.org | gammel | 4.094 – 19.701 |
+| Budapest | budapest-hotel.net | gammel | 4.432 – 28.179 |
+| Ljubljana | ljubljana-hotel.com | gammel | 4.528 – 9.489 |
+
+Priserne er totalpriser for hele opholdet i DKK, som kilden selv skriver ("price for 7 nights"). De ændrer sig med datoer, længde og antal gæster — verificeret mod tre forskellige parametre. Prisen er ikke pr. nat, og skat er ikke lagt til.
+
+Platformen har to generationer. Den **nye** (Lissabon, Verona, Edinburgh) skjuler hotel-id'er i listen (`data-multihotelavail-hotel-id`) og kræver et pristjek-job pr. hotel. Den **gamle** (de seks øvrige) har prisen lige i listen (`From DKK 5828` / `19701 DKK`), men listen viser først priser efter at byens tilgængeligheds-job er kørt — ellers svarer den med `js-need-avail`. Begge veje kræver samme `ui`-session fra start til slut, og den gamle generation skal have dato-parametrene med i selve liste-kaldet.
+
+`POST /api/sunset-prices` (kun i development) tager samme krop som `/api/hotel-rates` plus `cityKey` fra `SUNSET_CITIES`. Læsninger køres ét ad gangen med 4 sekunders mellemrum, 30 minutters cache, højest 60 cacheposter og 429 ved travlhed. Byer udenfor listen afvises med 400.
+
+Kontroller: `npm test` (138 tests, parseren testes på uklip fra begge generationer), `npm run test:sunsetlive` (4 levende mod den rigtige platform, udeladt fra `npm test`). Platformen tillader almindelig fetch med browser-headers; Playwright bliver mødt med 429, og omkring 30 hurtige kald i træk begynder at give tomme svar.
+
 ## Hvad kan bruges?
 
 **AirHint som lokal prisreference for fly, ikke som bookingmotor.** Start `npm run dev`, angiv Lissabon eller Mallorca, faste datoer og CPH. Klik på **Hent flypriser fra AirHint** under budgetteksten. Det er en selvstændig handling, ikke knappen Søg rejser. Kilden modtager kun lufthavnskoder og afrejsemåned. Ingen nøgler, eksterne rejse-API’er eller modelkald i funktionen.
