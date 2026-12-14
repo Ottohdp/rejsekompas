@@ -56,7 +56,6 @@ it("answers 400 when the hotel is unknown for the destination", async () => {
 
 it("answers 400 for every business rule it enforces", async () => {
   for (const patch of [
-    { dateMode: "flex" },
     { destinationId: "LIS" },
     { travelersAdults: 5 },
     { rooms: 3 },
@@ -94,4 +93,24 @@ it("answers 502 when the upstream fetch fails", async () => {
   await new Promise(resolve => setTimeout(resolve, 2100));
   const res = await post({ ...validBody, departureDate: "2027-03-01", returnDate: "2027-03-08" });
   expect(res.status).toBe(502);
+}, 15000);
+
+it("looks up rates for flexible dates using the base dates", async () => {
+  // A flexible search must still reach the provider: offsets are applied only when
+  // the trip is scored, so the form's own dates are the ones queried here. Its own
+  // date pair and a throttle wait keep it clear of the tests above.
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response("<html><title>Hotel Test - Official Website</title></html>", { status: 200 }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  await new Promise(resolve => setTimeout(resolve, 2100));
+  const res = await post({
+    ...validBody, dateMode: "flex", flexDays: 3,
+    departureDate: "2027-05-01", returnDate: "2027-05-08",
+  });
+  expect(res.status).toBe(200);
+  const json = await res.json();
+  expect(json.source).toContain("codice=" + hotel.id);
+  expect(json.rate).toEqual({ amountEUR: 512, taxEUR: null, label: "7 nætter", nights: 7 });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 }, 15000);

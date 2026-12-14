@@ -73,7 +73,6 @@ it("validates allowlist, city, cache, pacing and a shared rate-limit pause", asy
   vi.useFakeTimers();
   expect((await post("https://example.org")).status).toBe(400);
   expect((await post(property.id, { destinationQuery: "Rom" })).status).toBe(400);
-  expect((await post(property.id, { dateMode: "flex" })).status).toBe(400);
   expect(load).not.toHaveBeenCalled();
   const one = await (await post(property.id)).json();
   expect(one.rate.amountEUR).toBe(571.80);

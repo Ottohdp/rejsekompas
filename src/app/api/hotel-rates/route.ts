@@ -18,9 +18,11 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const parsed = travelSearchInputSchema.safeParse(body);
   if (!parsed.success) return fail(400);
-  const { dateMode, destinationQuery, destinationId, departureDate, returnDate, travelersAdults, rooms } = parsed.data;
+  const { destinationQuery, destinationId, departureDate, returnDate, travelersAdults, rooms } = parsed.data;
   const hotel = byCity(destinationQuery).find(h => h.id === body.hotelId);
-  if (!hotel || dateMode !== "fixed" || destinationId || travelersAdults > 4 || rooms > 2 || rooms > travelersAdults) return fail(400);
+  // Flex mode uses the base dates (offsets are added only when the trip is scored), so a
+  // flexible search still looks up real rates for the dates shown to the user.
+  if (!hotel || destinationId || travelersAdults > 4 || rooms > 2 || rooms > travelersAdults) return fail(400);
   const params = new URLSearchParams({ lang: "en", codice: hotel.id, checkin: departureDate,
     checkout: returnDate, pax: String(travelersAdults), children: "0" });
   const source = `${hotelPage}?${params}`;

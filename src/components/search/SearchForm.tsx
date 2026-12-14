@@ -254,7 +254,7 @@ export default function SearchForm({
         Budget for fly og hotel. Bagage, transfer, måltider og afgifter kan være ukendte.
         {values.dateMode === "flex" && ` Fleksible datoer: ${formatDateShortDa(values.departureDate)} – ${formatDateShortDa(values.returnDate)} (±${values.flexDays} dage).`}
       </p>
-      {process.env.NODE_ENV === "development" && values.dateMode === "fixed" && <>
+      {process.env.NODE_ENV === "development" && <>
         <HotelCitySelect query={values.destinationQuery} onSelect={destinationQuery =>
           setValues(v => ({ ...v, destinationQuery, destinationId: undefined }))} />
         <LocalPrices key={JSON.stringify(values)} values={values} />
