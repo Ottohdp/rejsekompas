@@ -118,6 +118,7 @@ Tilføjes her, i den fase de hører til (eller som "Fase 5" hvis uden for planen
 | 2026-12-15 | Planen oprettet | — | færdig |
 | 2026-12-15 | Design: søgeform med én ting ad gangen — tydelig "Faste datoer" | "Fleksibel søgning"-valg top; kun valgt mode viser felter (fast: 2 datoer+budget; fleksibel: +Antal dage+BestPeriods) → **Frontend Agent** (gennemført 2026-12-15, `4581f66`, 335 vitest + 15 E2E grønne) | 5.16 | færdig |
 | 2026-12-15 | Design: travel-status + færdiggjort CSS-dækning (alle travel-*, best-period-*, comparison-* klasser har matchende regler) → **Frontend Agent** (gennemført 2026-12-15, `01dbb35`, 335 vitest + 15 E2E grønne) | 5.17 | færdig |
+| 2026-12-15 | Vejr: integrer WeatherAPI.com som primær kilde med Open-Meteo fallback (WEATHERAPI_API_KEY i .env.local, ikke committet) → **Backend Agent** (gennemført 2026-12-15, `b153b34`, TSC=0, 335/335 vitest, 15/15 E2E) | 4.1 | færdig |
 | 2026-12-14 | `MOCK_GRID` var ubrugt og misvisende — fjernet; datovælgeren tillader allerede alle datoer | 1.3 | færdig |
 | 2026-12-14 | `defaults.ts`-ændring til marts brød 22 `readRates`-tests (HTML-datoer er februar) — revertet | 1.3 | færdig |
 | 2026-12-14 | Hua Hin IATA er HHH, ikke HHQ (planen havde forkert kode) | 1.2 | færdig |
