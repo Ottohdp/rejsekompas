@@ -1,13 +1,32 @@
-// Vejrdata via Open-Meteo (gratis, ingen API-nøgle påkrævet).
+// Vejrdata via WeatherAPI.com (med API-nøgle) eller Open-Meteo (fallback).
 //
-// Open-Meteo tilbyder 7-dages forecast uden rate-limit for ikke-kommercial
-// brug. Vi henter daglige maksimum/minimum-temperatur, nedbør og vejrkode
-// for rejsens periode og sammenfatter det til ét objekt pr. destination.
+// WeatherAPI.com har en gratis tier på 1.000.000 kald/måned og kræver en API-nøgle.
+// Hvis WEATHERAPI_API_KEY ikke er sat, falder vi tilbage til Open-Meteo (gratis, ingen nøgle).
 //
 // Alle kald er server-side og caches i hukommelsen i 30 minutter, så vi ikke
 // rammer API'et unødigt gentagne gange for samme destination + periode.
 
 import { Destination } from "@/lib/types";
+
+type WeatherApiDay = {
+  maxtemp_c: number;
+  mintemp_c: number;
+  totalprecip_mm: number;
+  condition: { code: number; text: string; icon: string };
+};
+
+type WeatherApiForecastDay = {
+  date: string;
+  day: WeatherApiDay;
+};
+
+type WeatherApiForecast = {
+  forecastday: WeatherApiForecastDay[];
+};
+
+type WeatherApiResponse = {
+  forecast: WeatherApiForecast;
+};
 
 type DailyWeather = {
   temperature_2m_max: number[];
@@ -25,7 +44,7 @@ type WeatherResult = {
   temperatureMax: number; // °C, varmeste dag i perioden
   temperatureMin: number; // °C, koldeste nat i perioden
   precipitationSum: number; // mm, samlet nedbør i perioden
-  weathercode: number; // WMO-kode, mest hyppige
+  weathercode: number; // Vejrkode (WMO for Open-Meteo, WeatherAPI-kode for WeatherAPI)
   days: number;
 };
 
@@ -72,16 +91,68 @@ function mostFrequent(codes: number[]): number {
   return best;
 }
 
-export async function fetchWeather(
+function getWeatherApiKey(): string | undefined {
+  // Dette modul kører kun server-side, så vi kan læse process.env direkte.
+  return process.env.WEATHERAPI_API_KEY;
+}
+
+function daysBetween(startDate: string, endDate: string): number {
+  return (
+    Math.ceil(
+      (new Date(endDate).getTime() - new Date(startDate).getTime()) /
+        (1000 * 60 * 60 * 24)
+    ) + 1
+  );
+}
+
+async function fetchWeatherApi(
+  lat: number,
+  lon: number,
+  startDate: string,
+  endDate: string
+): Promise<WeatherResult | null> {
+  const apiKey = getWeatherApiKey();
+  if (!apiKey) return null;
+
+  try {
+    const days = daysBetween(startDate, endDate);
+    const url =
+      `https://api.weatherapi.com/v1/forecast.json?` +
+      `key=${encodeURIComponent(apiKey)}&` +
+      `q=${lat.toFixed(4)},${lon.toFixed(4)}&` +
+      `days=${days}&aqi=no&alerts=no`;
+
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) return null;
+
+    const json = (await res.json()) as WeatherApiResponse;
+    const forecastDays = json.forecast.forecastday;
+    if (!forecastDays || forecastDays.length === 0) return null;
+
+    const result: WeatherResult = {
+      temperatureMax: Math.max(...forecastDays.map((d) => d.day.maxtemp_c)),
+      temperatureMin: Math.min(...forecastDays.map((d) => d.day.mintemp_c)),
+      precipitationSum: forecastDays.reduce(
+        (a, b) => a + b.day.totalprecip_mm,
+        0
+      ),
+      weathercode: mostFrequent(
+        forecastDays.map((d) => d.day.condition.code)
+      ),
+      days: forecastDays.length,
+    };
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchOpenMeteo(
   lat: number,
   lon: number,
   startDate: string,
   endDate: string
 ): Promise<WeatherResult> {
-  const key = cacheKey(lat, lon, startDate, endDate);
-  const cached = getCached(key);
-  if (cached) return cached;
-
   const url =
     `https://api.open-meteo.com/v1/forecast?` +
     `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&` +
@@ -94,50 +165,190 @@ export async function fetchWeather(
   const json = (await res.json()) as OpenMeteoResponse;
   const daily = json.daily;
 
-  const result: WeatherResult = {
+  return {
     temperatureMax: Math.max(...daily.temperature_2m_max),
     temperatureMin: Math.min(...daily.temperature_2m_min),
     precipitationSum: daily.precipitation_sum.reduce((a, b) => a + b, 0),
     weathercode: mostFrequent(daily.weathercode),
     days: daily.time.length,
   };
+}
 
+export async function fetchWeather(
+  lat: number,
+  lon: number,
+  startDate: string,
+  endDate: string
+): Promise<WeatherResult> {
+  const key = cacheKey(lat, lon, startDate, endDate);
+  const cached = getCached(key);
+  if (cached) return cached;
+
+  // Prøv WeatherAPI først (når nøgle er konfigureret)
+  const weatherApiResult = await fetchWeatherApi(
+    lat,
+    lon,
+    startDate,
+    endDate
+  );
+  if (weatherApiResult) {
+    setCached(key, weatherApiResult);
+    return weatherApiResult;
+  }
+
+  // Fallback til Open-Meteo
+  const result = await fetchOpenMeteo(lat, lon, startDate, endDate);
   setCached(key, result);
   return result;
 }
 
-// WMO weather codes → dansk beskrivelse + emoji
+// Vejrkoder → dansk beskrivelse + emoji
+// Støtter både WMO-koder (Open-Meteo, 0-99) og WeatherAPI-koder (1000+)
 export function weatherLabel(code: number): string {
+  // WMO-koder (Open-Meteo)
   switch (code) {
-    case 0: return "Klart vejr ☀️";
-    case 1: return "Meget klar Himmel 🌤️";
-    case 2: return "Let skyet ⛅";
-    case 3: return "Skyet ☁️";
-    case 45: return "Tåke 🌫️";
-    case 48: return "Tåke med rim 🌫️";
-    case 51: return "Let drypvis regn 🌦️";
-    case 53: return "Drypvis regn 🌦️";
-    case 55: return "Kraftig drypvis regn 🌧️";
-    case 56: return "Let frossen regn 🌧️";
-    case 57: return "Kraftig frossen regn 🌧️";
-    case 61: return "Let regn 🌧️";
-    case 63: return "Moderat regn 🌧️";
-    case 65: return "Kraftig regn 🌧️";
-    case 66: return "Let frossen regn 🌧️";
-    case 67: return "Kraftig frossen regn 🌧️";
-    case 71: return "Let sne ❄️";
-    case 73: return "Moderat sne ❄️";
-    case 75: return "Kraftig sne ❄️";
-    case 77: return "Snegryn ❄️";
-    case 80: return "Let regnbyge 🌦️";
-    case 81: return "Regnbyge 🌦️";
-    case 82: return "Kraftig regnbyge 🌦️";
-    case 85: return "Let snebyge ❄️";
-    case 86: return "Kraftig snebyge ❄️";
-    case 95: return "Tordenvejr ⛈️";
-    case 96: return "Tordenvejr med let hagl ⛈️";
-    case 99: return "Tordenvejr med kraftig hagl ⛈️";
-    default: return "Udefineret vejr";
+    case 0:
+      return "Klart vejr ☀️";
+    case 1:
+      return "Meget klar Himmel 🌤️";
+    case 2:
+      return "Let skyet ⛅";
+    case 3:
+      return "Skyet ☁️";
+    case 45:
+      return "Tåge 🌫️";
+    case 48:
+      return "Tåge med rim 🌫️";
+    case 51:
+      return "Let drypvis regn 🌦️";
+    case 53:
+      return "Drypvis regn 🌦️";
+    case 55:
+      return "Kraftig drypvis regn 🌧️";
+    case 56:
+      return "Let frossen regn 🌧️";
+    case 57:
+      return "Kraftig frossen regn 🌧️";
+    case 61:
+      return "Let regn 🌧️";
+    case 63:
+      return "Moderat regn 🌧️";
+    case 65:
+      return "Kraftig regn 🌧️";
+    case 66:
+      return "Let frossen regn 🌧️";
+    case 67:
+      return "Kraftig frossen regn 🌧️";
+    case 71:
+      return "Let sne ❄️";
+    case 73:
+      return "Moderat sne ❄️";
+    case 75:
+      return "Kraftig sne ❄️";
+    case 77:
+      return "Snegryn ❄️";
+    case 80:
+      return "Let regnbyge 🌦️";
+    case 81:
+      return "Regnbyge 🌦️";
+    case 82:
+      return "Kraftig regnbyge 🌦️";
+    case 85:
+      return "Let snebyge ❄️";
+    case 86:
+      return "Kraftig snebyge ❄️";
+    case 95:
+      return "Tordenvejr ⛈️";
+    case 96:
+      return "Tordenvejr med let hagl ⛈️";
+    case 99:
+      return "Tordenvejr med kraftig hagl ⛈️";
+  }
+
+  // WeatherAPI-koder (1000+)
+  switch (code) {
+    case 1000:
+      return "Klart vejr ☀️";
+    case 1003:
+      return "Delvist skyet ⛅";
+    case 1006:
+      return "Skyet ☁️";
+    case 1009:
+      return "Overskyet ☁️";
+    case 1030:
+    case 1135:
+      return "Tåge 🌫️";
+    case 1147:
+      return "Let frosttåge 🌫️";
+    case 1063:
+      return "Lokal regn mulig 🌦️";
+    case 1150:
+      return "Lokal let drypvis regn 🌦️";
+    case 1153:
+      return "Let drypvis regn 🌦️";
+    case 1168:
+      return "Frossen drypvis regn 🌧️";
+    case 1171:
+      return "Kraftig frossen drypvis regn 🌧️";
+    case 1180:
+      return "Let regn 🌧️";
+    case 1183:
+      return "Moderat regn 🌧️";
+    case 1186:
+      return "Kraftig regn 🌧️";
+    case 1189:
+    case 1240:
+      return "Let regnbyge 🌦️";
+    case 1192:
+    case 1243:
+      return "Moderat eller kraftig regnbyge 🌧️";
+    case 1195:
+    case 1246:
+      return "Styrtregnbyge 🌧️";
+    case 1198:
+      return "Let sne ❄️";
+    case 1201:
+      return "Moderat sne ❄️";
+    case 1204:
+      return "Kraftig sne ❄️";
+    case 1207:
+    case 1255:
+      return "Let snedrys ❄️";
+    case 1210:
+    case 1258:
+      return "Moderat eller kraftig snedrys ❄️";
+    case 1213:
+    case 1273:
+      return "Lokal let regn med torden ⛈️";
+    case 1216:
+    case 1276:
+      return "Moderat eller kraftig regn med torden ⛈️";
+    case 1219:
+    case 1279:
+      return "Lokal let sne med torden ⛈️";
+    case 1222:
+    case 1282:
+      return "Moderat eller kraftig sne med torden ⛈️";
+    case 1066:
+      return "Lokal sne mulig ❄️";
+    case 1069:
+      return "Lokal slud mulig 🌨️";
+    case 1072:
+      return "Lokal frossen drypvis regn mulig 🌧️";
+    case 1087:
+      return "Tordenbyger mulige ⛈️";
+    case 1114:
+      return "Vejrende sne ❄️";
+    case 1117:
+      return "Snestorm ❄️";
+    case 1237:
+    case 1249:
+    case 1252:
+    case 1261:
+    case 1264:
+      return "Slud / isterninger 🌨️";
+    default:
+      return "Udefineret vejr";
   }
 }
 
