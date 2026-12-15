@@ -148,6 +148,7 @@ Oprettet 2026-12-14 efter komplet kodeanalyse. Alle opgaver tildeles til den age
 ### Medium prioritet
 - [x] 5.10 Tilføj atlas-illustrationer for Thailand-destinationer (phuket, bangkok, krabi, koh_samui, chiang_mai, hua_hin, pattaya) → **Data Agent** (gennemført 2026-12-14, 7 SVG-filer i public/atlas/, leaves.ts opdateret med 11 blade, DestinationAtlas.tsx hardkodede "04" erstattet)
 - [x] 5.11 Fjern eller dokumenter eksempel-endpoints (flight-examples, hotel-example) → **Backend Agent** (gennemført 2026-12-14, JSDoc tilføjet til begge endpoints, begge returnerer 404 i production)
+- [x] 5.16 Stil stilsløse design-komponenter (BestPeriods, ProposalComparison, ErrorBoundary, season-hint, card-weather, form-fields) → **Frontend Agent** (gennemført 2026-12-15, `travel-layouts.css` med 101+32 linjer ny CSS, mobile-responsivt, følger solkyst-palette)
 
 ### Lav prioritet
 - [ ] 5.12 Brugerkonto og gemte søgninger → **Fullstack Agent**
