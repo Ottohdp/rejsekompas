@@ -1,0 +1,236 @@
+{
+  "updatedAt": "2026-12-15T09:21:52.616Z",
+  "entries": [
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 11730,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512615,
+      "id": "phuket-2026-12-15-1797326512615"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13050,
+      "flightBasisDKKTotal": 10900,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512614,
+      "id": "phuket-2026-12-15-1797326512614"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13830,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 4250,
+      "fetchedAt": 1797326512612,
+      "id": "phuket-2026-12-15-1797326512612"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 11730,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512609,
+      "id": "phuket-2026-12-15-1797326512609"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13050,
+      "flightBasisDKKTotal": 10900,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512608,
+      "id": "phuket-2026-12-15-1797326512608"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13830,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 4250,
+      "fetchedAt": 1797326512607,
+      "id": "phuket-2026-12-15-1797326512607"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 11730,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512605,
+      "id": "phuket-2026-12-15-1797326512605"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13050,
+      "flightBasisDKKTotal": 10900,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512604,
+      "id": "phuket-2026-12-15-1797326512604"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13830,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 4250,
+      "fetchedAt": 1797326512604,
+      "id": "phuket-2026-12-15-1797326512604"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 11730,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512601,
+      "id": "phuket-2026-12-15-1797326512601"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13050,
+      "flightBasisDKKTotal": 10900,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512600,
+      "id": "phuket-2026-12-15-1797326512600"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13830,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 4250,
+      "fetchedAt": 1797326512600,
+      "id": "phuket-2026-12-15-1797326512600"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 11730,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512597,
+      "id": "phuket-2026-12-15-1797326512597"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13050,
+      "flightBasisDKKTotal": 10900,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512596,
+      "id": "phuket-2026-12-15-1797326512596"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13830,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 4250,
+      "fetchedAt": 1797326512595,
+      "id": "phuket-2026-12-15-1797326512595"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 11730,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512584,
+      "id": "phuket-2026-12-15-1797326512584"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13050,
+      "flightBasisDKKTotal": 10900,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512583,
+      "id": "phuket-2026-12-15-1797326512583"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13830,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 4250,
+      "fetchedAt": 1797326512582,
+      "id": "phuket-2026-12-15-1797326512582"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 11730,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512493,
+      "id": "phuket-2026-12-15-1797326512493"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13050,
+      "flightBasisDKKTotal": 10900,
+      "hotelBasisDKKTotal": 2150,
+      "fetchedAt": 1797326512492,
+      "id": "phuket-2026-12-15-1797326512492"
+    },
+    {
+      "destinationId": "phuket",
+      "destinationLabel": "Phuket",
+      "departureDate": "2026-12-15",
+      "returnDate": "2026-12-22",
+      "totalBasisDKK": 13830,
+      "flightBasisDKKTotal": 9580,
+      "hotelBasisDKKTotal": 4250,
+      "fetchedAt": 1797326512491,
+      "id": "phuket-2026-12-15-1797326512491"
+    }
+  ]
+}

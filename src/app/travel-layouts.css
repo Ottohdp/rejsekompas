@@ -250,3 +250,37 @@
   padding: 6px 0;
 }
 .travel-card-weather span + span::before { content: "·"; margin-inline-end: 10px; color: var(--border); }
+
+/* Søgeformular: primær række (destination + submit) og tydelig søgemode */
+.travel-search-primary {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end;
+}
+.date-mode-block {
+  display: flex; align-items: center; gap: 10px;
+  margin-block: 10px 12px;
+}
+.date-mode-label {
+  font-size: .78rem; font-weight: 650; color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.date-mode-toggle {
+  display: inline-flex; border: 1px solid var(--border); border-radius: 9px;
+  overflow: hidden; background: var(--background);
+}
+.date-mode-btn {
+  border: 0; background: transparent; color: var(--muted-foreground);
+  font-size: .82rem; font-weight: 650; padding: 8px 14px; min-height: 40px;
+  cursor: pointer; transition: background .12s, color .12s;
+}
+.date-mode-btn + .date-mode-btn { border-inline-start: 1px solid var(--border); }
+.date-mode-btn:hover { background: var(--tint); }
+.date-mode-btn.active { background: var(--signal); color: var(--card); }
+.date-mode-btn:focus-visible { outline: 3px solid #a34a24; outline-offset: -3px; }
+
+@media (max-width: 680px) {
+  .travel-search-primary { grid-template-columns: minmax(0, 1fr); }
+  .date-mode-block { flex-wrap: wrap; gap: 6px; }
+  .date-mode-label { width: 100%; }
+  .date-mode-toggle { flex: 1; }
+  .date-mode-btn { flex: 1; text-align: center; padding-inline: 8px; }
+}

@@ -12,48 +12,53 @@ function setup(onSubmit = vi.fn()) {
   return onSubmit;
 }
 
-it("starts on fixed dates with the flex-day input disabled", () => {
+it("starts on fixed dates with no flex-day input", () => {
   setup();
 
-  expect((screen.getByLabelText("Faste datoer") as HTMLInputElement).checked).toBe(true);
-  expect((screen.getByLabelText("Fleksibel ±") as HTMLInputElement).checked).toBe(false);
-  expect((screen.getByLabelText("Antal fleksible dage") as HTMLInputElement).disabled).toBe(true);
-  expect(screen.getByText("Søger kun de præcist valgte datoer.")).toBeTruthy();
+  // Faste datoer er aktiv som default (aria-pressed=true på den aktive knap).
+  expect(screen.getByRole("button", { name: "Faste datoer" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "Fleksibel søgning" }).getAttribute("aria-pressed")).toBe("false");
+  // Flex-tilstanden er ikke valgt: ingen fleksibel-dage-input, fast hjælpetekst.
+  expect(screen.queryByLabelText("Antal fleksible dage")).toBeNull();
+  expect(screen.getByText(/Søger kun de præcist valgte datoer\./)).toBeTruthy();
 });
 
-it("switches to flexible dates, enables the day input and updates the help text", () => {
+it("switches to flexible, shows the day input and updates the help text", () => {
   setup();
 
-  fireEvent.click(screen.getByLabelText("Fleksibel ±"));
+  fireEvent.click(screen.getByRole("button", { name: "Fleksibel søgning" }));
 
-  expect((screen.getByLabelText("Fleksibel ±") as HTMLInputElement).checked).toBe(true);
-  expect((screen.getByLabelText("Antal fleksible dage") as HTMLInputElement).disabled).toBe(false);
-  expect(screen.getByText("Tester ±3 dage med demodata.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Fleksibel søgning" }).getAttribute("aria-pressed")).toBe("true");
+  const dayInput = screen.getByLabelText("Antal fleksible dage") as HTMLInputElement;
+  expect(dayInput.disabled).toBe(false);
+  expect(dayInput.value).toBe("3");
+  expect(screen.getByText(/Tester ±3 dage omkring dine datoer\./)).toBeTruthy();
   // The budget help gains the date range once the mode is flexible.
   expect(screen.getByText(/Fleksible datoer: .* \(±3 dage\)/)).toBeTruthy();
 });
 
-it("switching back to fixed dates disables the day input again", () => {
+it("switching back to fixed removes the day input again", () => {
   setup();
 
-  fireEvent.click(screen.getByLabelText("Fleksibel ±"));
-  fireEvent.click(screen.getByLabelText("Faste datoer"));
+  fireEvent.click(screen.getByRole("button", { name: "Fleksibel søgning" }));
+  fireEvent.click(screen.getByRole("button", { name: "Faste datoer" }));
 
-  expect((screen.getByLabelText("Antal fleksible dage") as HTMLInputElement).disabled).toBe(true);
-  expect(screen.getByText("Søger kun de præcist valgte datoer.")).toBeTruthy();
+  expect(screen.queryByLabelText("Antal fleksible dage")).toBeNull();
+  expect(screen.getByText(/Søger kun de præcist valgte datoer\./)).toBeTruthy();
 });
 
 it("changes the day count only while flexible", () => {
   setup();
 
   // Fixed mode ignores the count, so switch first.
-  fireEvent.click(screen.getByLabelText("Fleksibel ±"));
+  fireEvent.click(screen.getByRole("button", { name: "Fleksibel søgning" }));
   fireEvent.change(screen.getByLabelText("Antal fleksible dage"), { target: { value: "5" } });
-  expect(screen.getByText("Tester ±5 dage med demodata.")).toBeTruthy();
+  expect(screen.getByText(/Tester ±5 dage omkring dine datoer\./)).toBeTruthy();
 
-  // Back to fixed: the input is disabled and the count is ignored.
-  fireEvent.click(screen.getByLabelText("Faste datoer"));
-  expect(screen.getByText("Søger kun de præcist valgte datoer.")).toBeTruthy();
+  // Back to fixed: the input is gone and the count is ignored.
+  fireEvent.click(screen.getByRole("button", { name: "Faste datoer" }));
+  expect(screen.queryByLabelText("Antal fleksible dage")).toBeNull();
+  expect(screen.getByText(/Søger kun de præcist valgte datoer\./)).toBeTruthy();
 });
 
 it("offers both languages and marks the active one", () => {
