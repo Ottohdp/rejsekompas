@@ -90,10 +90,10 @@ describe("scoring", () => {
     );
 
     expect(fixedRanked.proposals.length).toBeGreaterThan(0);
-    expect(fixedRanked.proposals.length).toBe(5);
-    expect(flexRanked.proposals.length).toBe(5);
+    expect(fixedRanked.proposals.length).toBe(10);
+    expect(flexRanked.proposals.length).toBe(10);
     // Flex mode generates 5 date variants (offsets -2,-1,0,1,2) × same combos,
-    // but scoring still returns top 5. Both modes work and return proposals.
+    // but scoring still returns top 10. Both modes work and return proposals.
     expect(fixedRanked.meta.usedMock).toBe(true);
     expect(flexRanked.meta.usedMock).toBe(true);
   });

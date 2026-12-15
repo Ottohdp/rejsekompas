@@ -317,7 +317,7 @@ export function scoreAndRankTrip(
 
   const proposalsSorted = proposalsRaw
     .sort((a, b) => b.score - a.score)
-    .slice(0, 5);
+    .slice(0, 10);
 
   for (const p of proposalsSorted) {
     if (p.matchReasons.length === 0) {
