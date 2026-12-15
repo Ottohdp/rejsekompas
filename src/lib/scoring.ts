@@ -24,13 +24,13 @@ function formatDa(n: number) {
 // Thailand: tørsæson nov-mar, regntid jun-okt. Spanien/Portugal: forår-efterår bedst.
 // Returnerer 0-1 hvor 1 = optimalt vejr for hele rejsen.
 // ---------------------------------------------------------------------------
-type SeasonProfile = {
+export type SeasonProfile = {
   goodMonths: number[];    // optimalt vejr
   shoulderMonths: number[]; // acceptabelt
   badMonths: number[];     // regntid / dårligt vejr
 };
 
-const SEASONS: Record<string, SeasonProfile> = {
+export const SEASONS: Record<string, SeasonProfile> = {
   // Thailand
   phuket: { goodMonths: [11, 12, 1, 2, 3], shoulderMonths: [4, 5, 10], badMonths: [6, 7, 8, 9] },
   bangkok: { goodMonths: [11, 12, 1, 2, 3], shoulderMonths: [4, 5, 10], badMonths: [6, 7, 8, 9] },
