@@ -251,6 +251,14 @@
 }
 .travel-card-weather span + span::before { content: "·"; margin-inline-end: 10px; color: var(--border); }
 
+/* Status-meddelelse under søgning (ingen forslag, demoforslag, viser N forslag) */
+.travel-status {
+  grid-column: 1 / -1;
+  margin-top: 10px; padding: 10px 14px;
+  background: var(--tint); border: 1px solid var(--border);
+  border-radius: 8px; font-size: .85rem; color: var(--foreground);
+}
+
 /* Søgeformular: primær række (destination + submit) og tydelig søgemode */
 .travel-search-primary {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end;
