@@ -7,7 +7,7 @@ import { TravelType } from "@/lib/types";
 import { defaultFormValues } from "@/components/search/defaults";
 import { WishesPanel } from "@/components/search/WishesPanel";
 import { TravelTypeChips } from "@/components/search/TravelTypeChips";
-import { BestDatesBanner } from "@/components/search/BestDatesBanner";
+import BestPeriods from "@/components/proposal/BestPeriods";
 import { formatDateShortDa } from "@/lib/format";
 import { SearchFormValues } from "@/components/search/defaults";
 
@@ -207,11 +207,11 @@ export default function SearchForm({
                   : "Søger kun de præcist valgte datoer."}
               </div>
               {values.dateMode === "flex" && values.destinationQuery && (
-                <BestDatesBanner
+                <BestPeriods
+                  destinationId={values.destinationId ?? undefined}
                   departureDate={values.departureDate}
                   returnDate={values.returnDate}
                   flexDays={values.flexDays ?? 3}
-                  destinationId={values.destinationId ?? undefined}
                 />
               )}
             </div>
