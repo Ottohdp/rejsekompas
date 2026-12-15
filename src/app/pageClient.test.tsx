@@ -90,7 +90,14 @@ it("opens directly into the gallery workflow and keeps the ranked search results
     { ...proposal, id: "high", isDemo: true, totalBasisDKK: 9000, hotel: { ...proposal.hotel, name: "Hotel Høj", rating: 9.9, reviewCount: 0 } },
     { ...proposal, id: "low", isDemo: true, totalBasisDKK: 6000, hotel: { ...proposal.hotel, name: "Hotel Lav", rating: 8, reviewCount: 42 } },
   ];
-  const fetchSearch = vi.fn().mockResolvedValue(Response.json({ status: "ok", proposals: options }));
+  const fetchSearch = vi.fn().mockImplementation((url: string) => {
+    if (url.includes("/api/search-history")) {
+      return Promise.resolve(
+        Response.json({ destinationId: "", entries: [], trend: { firstPrice: null, lastPrice: null, change: null, entries: [] } })
+      );
+    }
+    return Promise.resolve(Response.json({ status: "ok", proposals: options }));
+  });
   vi.stubGlobal("fetch", fetchSearch);
   const { container } = render(<HomePage />);
   expect(screen.queryByRole("group", { name: /vælg layout/i })).toBeNull();
@@ -116,5 +123,10 @@ it("opens directly into the gallery workflow and keeps the ranked search results
   fireEvent.change(sort, { target: { value: "match" } });
   expect(screen.getAllByRole("article")[0].textContent).toContain("Hotel Høj");
   expect((destination as HTMLInputElement).value).toBe("Gran Canaria");
-  expect(fetchSearch).toHaveBeenCalledTimes(1);
+  // 1 search-kald (ikke prishistorik)
+  const searchCalls = fetchSearch.mock.calls.filter((c) => {
+    const url = String(c[0]);
+    return url.includes("/api/search") && !url.includes("/api/search-history");
+  });
+  expect(searchCalls.length).toBe(1);
 });

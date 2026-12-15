@@ -2,6 +2,7 @@ import { atlasLeaves } from "@/components/atlas/leaves";
 import { TripProposal } from "@/lib/types";
 import { formatDateShortDa, formatDKK, formatClockTimeDa, isPriceStale } from "@/lib/format";
 import { weatherLabel, weatherComfort } from "@/lib/weather";
+import { PriceHistoryBadge } from "@/components/proposal/PriceHistoryBadge";
 
 export function ScoreBadge({
   title,
@@ -93,14 +94,15 @@ export function ProposalCard({ proposal, label, budget }: {
             </div>
           )}
           <div className="travel-card-price">
-                      <strong>{formatDKK(proposal.totalBasisDKK)}</strong>
-                      <p>Samlet basispris</p>
-                      {isPriceStale(proposal.fetchedAt)
-                        ? <p className="text-sm text-muted-foreground">Prisen kunne ikke bekræftes</p>
-                        : proposal.fetchedAt && (
-                          <p className="text-xs text-muted-foreground">Pris hentet {formatClockTimeDa(proposal.fetchedAt)}</p>
-                        )}
-                    </div>
+            <strong>{formatDKK(proposal.totalBasisDKK)}</strong>
+            <p>Samlet basispris</p>
+            <PriceHistoryBadge destinationId={proposal.destinationId} />
+            {isPriceStale(proposal.fetchedAt)
+              ? <p className="text-sm text-muted-foreground">Prisen kunne ikke bekræftes</p>
+              : proposal.fetchedAt && (
+                <p className="text-xs text-muted-foreground">Pris hentet {formatClockTimeDa(proposal.fetchedAt)}</p>
+              )}
+          </div>
         </div>
         {budget !== undefined && (
           <p className="travel-balance"><strong>{formatDKK(Math.abs(budget - proposal.totalBasisDKK))}</strong> {budget >= proposal.totalBasisDKK ? "tilbage af basisbudgettet" : "over basisbudgettet"} · før tillæg</p>
