@@ -117,3 +117,104 @@
   .travel-submit { padding-inline: 7px; }
   .travel-search input[type='date'] { padding-inline: 5px; }
 }
+
+/* Billigste-perioder (BestPeriods) */
+.best-periods { margin-block: 18px 8px; }
+.best-periods h2 { font: 650 clamp(1.05rem,1.6vw,1.35rem)/1.15 Georgia,serif; letter-spacing: -.02em; }
+.best-periods > p { margin: 6px 0 10px; font-size: .8rem; line-height: 1.45; }
+.best-periods-list { display: flex; flex-direction: column; gap: 8px; }
+.best-period-card {
+  display: flex; align-items: flex-start; gap: 12px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 14px;
+}
+.best-period-top { border-color: var(--signal); border-inline-start-width: 4px; background: #fffdf7; }
+.best-period-rank {
+  flex: none; font: 700 .68rem/1 var(--font-geist-mono), monospace;
+  text-transform: uppercase; letter-spacing: .06em;
+  color: var(--signal); background: var(--tint);
+  border-radius: 6px; padding: 5px 7px; min-width: 52px; text-align: center;
+}
+.best-period-top .best-period-rank { background: var(--signal); color: var(--card); }
+.best-period-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.best-period-main strong { font-size: .95rem; font-weight: 680; letter-spacing: -.01em; }
+.best-period-main > span { font-size: .78rem; color: var(--muted-foreground); }
+.best-period-reasons {
+  margin: 5px 0 0; padding: 0; list-style: none;
+  display: flex; flex-wrap: wrap; gap: 5px;
+}
+.best-period-reasons li {
+  font-size: .72rem; color: var(--muted-foreground);
+  background: var(--background); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 8px;
+}
+@media (max-width: 680px) {
+  .best-period-card { flex-direction: column; gap: 8px; }
+  .best-period-rank { align-self: flex-start; }
+}
+
+/* Sammenligning (ProposalComparison) */
+.proposal-comparison { margin-block: 24px 12px; }
+.comparison-title { font: 650 clamp(1.2rem,2vw,1.6rem)/1.15 Georgia,serif; letter-spacing: -.02em; }
+.comparison-subtitle { margin: 4px 0 14px; font-size: .85rem; color: var(--muted-foreground); }
+.comparison-grid {
+  display: grid; gap: 0;
+  grid-template-columns: 150px repeat(auto-fit,minmax(150px,1fr));
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  overflow: hidden;
+}
+.comparison-col {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 12px 14px; min-width: 0;
+  border-inline-start: 1px solid var(--border);
+}
+.comparison-col:first-child { border-inline-start: 0; grid-column: 1 / -1; }
+.comparison-header { background: var(--tint); padding-block: 10px; }
+.comparison-label { font-size: .74rem; font-weight: 650; color: var(--muted-foreground); }
+.comparison-proposal { border-inline-start: 0; }
+.comparison-highlight { background: #fffdf7; }
+.comparison-badge {
+  font: 700 .62rem/1 var(--font-geist-mono), monospace;
+  text-transform: uppercase; letter-spacing: .08em;
+  color: var(--signal); background: var(--tint);
+  border-radius: 5px; padding: 3px 6px; align-self: flex-start;
+}
+.comparison-highlight .comparison-badge { background: var(--signal); color: var(--card); }
+.comparison-dest { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+.comparison-hotel { font-size: .8rem; color: var(--muted-foreground); margin: 0; }
+.comparison-rows { display: flex; flex-direction: column; }
+.comparison-row {
+  display: grid;
+  grid-template-columns: 150px repeat(auto-fit,minmax(150px,1fr));
+  border-block-start: 1px solid var(--border);
+}
+.comparison-row:first-of-type { border-block-start: 0; }
+.comparison-row > .comparison-label {
+  padding: 10px 14px; background: var(--background);
+  border-inline-start: 1px solid var(--border);
+  display: flex; align-items: center;
+}
+.comparison-row > .comparison-label:first-child { border-inline-start: 0; }
+.comparison-value {
+  padding: 10px 14px; font-size: .82rem; min-width: 0;
+  border-inline-start: 1px solid var(--border);
+}
+.comparison-value.price { font-weight: 700; font-variant-numeric: tabular-nums; }
+.comparison-value.score { font-weight: 680; }
+.comparison-value.weather { color: var(--muted-foreground); }
+@media (max-width: 680px) {
+  .comparison-grid { grid-template-columns: 1fr; }
+  .comparison-col, .comparison-row { grid-template-columns: 1fr; }
+  .comparison-col:first-child { display: none; }
+  .comparison-row > .comparison-label { border-inline-start: 0; }
+  .comparison-row > .comparison-value { border-inline-start: 0; }
+}
+.comparison-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.comparison-cta {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 44px; padding: 0 14px;
+  border-radius: 8px; background: var(--signal); color: var(--card);
+  font-size: .85rem; font-weight: 700;
+  text-decoration: none; transition: background .15s;
+}
+.comparison-cta:hover { background: #713020; }
