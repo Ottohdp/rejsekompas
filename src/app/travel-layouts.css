@@ -218,3 +218,35 @@
   text-decoration: none; transition: background .15s;
 }
 .comparison-cta:hover { background: #713020; }
+
+/* Fejlgrænse (ErrorBoundary) */
+.travel-error-boundary {
+  max-width: 640px; margin: 40px auto; padding: 24px;
+  text-align: center;
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+}
+.travel-error-boundary h2 { font: 650 clamp(1.2rem,2vw,1.5rem)/1.2 Georgia,serif; margin: 0 0 8px; }
+.travel-error-boundary p { color: var(--muted-foreground); margin: 0 0 16px; }
+.travel-error-boundary .travel-submit { min-height: 44px; }
+
+/* Sæson-hint (Thailand tørsæson) */
+.travel-season-hint {
+  grid-column: 1 / -1;
+  margin-top: 8px; padding: 10px 12px;
+  background: var(--tint); border: 1px solid var(--border);
+  border-radius: 8px; font-size: .82rem; line-height: 1.4;
+}
+.travel-season-hint strong { color: var(--signal); }
+
+/* Form-felter i avancerede valg */
+.travel-form-budget, .travel-form-date-field, .travel-form-dates,
+.travel-form-types, .travel-form-wishes { min-width: 0; }
+
+/* Vejr i rejsekort */
+.travel-card-weather {
+  grid-column: 1 / -1;
+  display: flex; flex-wrap: wrap; gap: 4px 12px;
+  font-size: .76rem; color: var(--muted-foreground);
+  padding: 6px 0;
+}
+.travel-card-weather span + span::before { content: "·"; margin-inline-end: 10px; color: var(--border); }
