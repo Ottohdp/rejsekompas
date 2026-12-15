@@ -9,7 +9,7 @@ export const wishesSchema = z.object({
   directFlight: z.boolean().optional().default(false),
 });
 
-export const MAX_FLEX_DAYS = 7;
+export const MAX_FLEX_DAYS = 30;
 
 export const travelSearchInputSchema = z.object({
   lang: z.enum(["da", "en"]),

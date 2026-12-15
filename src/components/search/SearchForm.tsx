@@ -191,7 +191,7 @@ export default function SearchForm({
                 <input
                   type="number"
                   min={0}
-                  max={7}
+                  max={30}
                   aria-label="Antal fleksible dage"
                   value={values.flexDays ?? 3}
                   disabled={values.dateMode !== "flex"}
