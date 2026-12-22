@@ -1,20 +1,23 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { addSearchHistory, getSearchHistory, getPriceTrend } from "@/lib/searchHistory";
-import { unlinkSync, existsSync } from "node:fs";
+import { beforeEach, describe, it, expect, afterEach, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const HISTORY_FILE = join(process.cwd(), "src", "data", "searchHistory.json");
+let tempDir: string;
+let addSearchHistory: typeof import("@/lib/searchHistory").addSearchHistory;
+let getSearchHistory: typeof import("@/lib/searchHistory").getSearchHistory;
+let getPriceTrend: typeof import("@/lib/searchHistory").getPriceTrend;
 
-beforeEach(() => {
-  if (existsSync(HISTORY_FILE)) {
-    unlinkSync(HISTORY_FILE);
-  }
+beforeEach(async () => {
+  tempDir = mkdtempSync(join(tmpdir(), "rejse-history-test-"));
+  vi.stubEnv("REJSEKOMPAS_HISTORY_FILE", join(tempDir, "history.json"));
+  vi.resetModules();
+  ({ addSearchHistory, getSearchHistory, getPriceTrend } = await import("@/lib/searchHistory"));
 });
 
 afterEach(() => {
-  if (existsSync(HISTORY_FILE)) {
-    unlinkSync(HISTORY_FILE);
-  }
+  rmSync(tempDir, { recursive: true, force: true });
+  vi.unstubAllEnvs();
 });
 
 describe("searchHistory", () => {

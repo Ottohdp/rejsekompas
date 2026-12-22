@@ -1,3 +1,5 @@
+vi.mock("@/lib/weather", () => ({ getDestinationWeather: async () => null }));
+vi.mock("@/lib/searchHistory", () => ({ addSearchHistory: vi.fn() }));
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
@@ -111,7 +113,7 @@ it.each([
   env.enableExperimentalTravelApis = true;
   try {
     expect((await search(overrides)).status).toBe(200);
-    expect(searchFlights).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ destinationId: "LIS" }));
+    expect(searchFlights).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ destinationId: "lisbon" }));
     expect(searchHotels).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ destinationName: "Lisbon" }));
     expect(providerFetch).not.toHaveBeenCalled();
   } finally {
@@ -187,7 +189,7 @@ it.each([
   [{ departureDate: "2030-02-30" }, /gyldig afrejsedato/i],
   [{ returnDate: "2030-07-12" }, /returdatoen skal være efter/i],
   [{ returnDate: "2030-07-11" }, /returdatoen skal være efter/i],
-  [{ dateMode: "flex", flexDays: 8 }, /højst 7 fleksible dage/i],
+  [{ dateMode: "flex", flexDays: 31 }, /højst 30 fleksible dage/i],
   [{ fromAirportCode: "12" }, /lufthavnskode på tre bogstaver/i],
 ] as const)("rejects invalid search inputs before looking up offers: %j", async (overrides, message) => {
   const response = await search(overrides);

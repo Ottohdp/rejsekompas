@@ -14,7 +14,7 @@ export type CacheEntry<T> = {
 
 const MAX_ENTRIES = 500;
 
-const CACHE_FILE = join(process.cwd(), "src", "data", "cache.json");
+const CACHE_FILE = process.env.REJSEKOMPAS_CACHE_FILE ?? join(process.cwd(), "src", "data", "cache.json");
 
 class MemoryCache {
   private store = new Map<string, CacheEntry<unknown>>();
@@ -79,11 +79,9 @@ class MemoryCache {
   /** Import entries from disk, dropping expired ones. */
   importAll(entries: Record<string, CacheEntry<unknown>>): void {
     const now = Date.now();
-    let count = 0;
     for (const [key, entry] of Object.entries(entries)) {
       if (now <= entry.expiresAt) {
         this.store.set(key, entry as CacheEntry<unknown>);
-        count++;
       }
     }
     this.evictIfOverLimit();

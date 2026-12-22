@@ -5,6 +5,7 @@
 import { HotelAdapter, SearchResult, HotelOffer } from "@/lib/adapters/base";
 import { env } from "@/lib/config";
 import { cache, cacheKey } from "@/lib/cache";
+import { sameMoney, safeProviderUrl, scopeMatches } from "@/lib/quote";
 
 /**
  * Results arrive cheapest-first; only the leading slice gets a details call to fetch
@@ -158,6 +159,7 @@ export class KtemiaHotelAdapter implements HotelAdapter {
         checkInDate: input.checkInDate,
         checkOutDate: input.checkOutDate,
         rooms,
+        adults,
         destinationId: input.destinationId ?? "",
       });
 
@@ -208,7 +210,7 @@ export class KtemiaHotelAdapter implements HotelAdapter {
    */
   private async fetchHotelResults(
     searchToken: string,
-    ctx: { checkInDate: string; checkOutDate: string; rooms: number; destinationId: string }
+    ctx: { checkInDate: string; checkOutDate: string; rooms: number; adults: number; destinationId: string }
   ): Promise<HotelOffer[]> {
     const maxAttempts = 10;
     const pollInterval = 1000; // 1 second
@@ -241,6 +243,7 @@ export class KtemiaHotelAdapter implements HotelAdapter {
         // (429 after a few rapid calls, no retry-after header). Fetch one at a time and
         // stop at the first 429: the cheapest hotels keep their booking links, the rest
         // keep prices but no URL (the UI hides the provider link in that case).
+        const fetchedAt = Date.now();
         const hotels = data.hotels as Record<string, unknown>[];
         const enriched: Record<string, unknown>[] = [];
         const head = hotels.slice(0, MAX_DETAIL_LOOKUPS);
@@ -269,7 +272,7 @@ export class KtemiaHotelAdapter implements HotelAdapter {
             }
             if (detailRes.ok) {
               const detailData = await detailRes.json();
-              enriched.push({ ...h, _bookingOptions: detailData.bookingOptions });
+              enriched.push({ ...h, _bookingOptions: detailData.resultId === hotelId ? detailData.bookingOptions : undefined });
               continue;
             }
           } catch {
@@ -282,7 +285,9 @@ export class KtemiaHotelAdapter implements HotelAdapter {
           ctx.checkInDate,
           ctx.checkOutDate,
           ctx.rooms,
-          ctx.destinationId
+          ctx.adults,
+          ctx.destinationId,
+          fetchedAt
         );
       }
 
@@ -307,13 +312,16 @@ export class KtemiaHotelAdapter implements HotelAdapter {
     checkInDate: string,
     checkOutDate: string,
     rooms: number,
-    destinationId: string
+    adults: number,
+    destinationId: string,
+    fetchedAt: number
   ): HotelOffer[] {
     type KtemiaBookingOption = {
       provider?: string;
       price?: { amount: number; currency?: string; formatted?: string };
       totalPrice?: { amount: number; currency?: string; formatted?: string };
       providerUrl?: string;
+      rateType?: string;
     };
 
     return ktemiaHotels
@@ -331,8 +339,10 @@ export class KtemiaHotelAdapter implements HotelAdapter {
         }
 
         // Only accept DKK — never guess a conversion.
-        const currency = priceInfo?.currency || "DKK";
-        if (currency !== "DKK") return null;
+        const currency = priceInfo?.currency;
+        const seller = bestOption?.provider;
+        if (currency !== "DKK" || typeof seller !== "string" || !seller || !h.id ||
+            !scopeMatches(h, { checkin: checkInDate, checkout: checkOutDate, checkInDate, checkOutDate, adults, rooms })) return null;
 
         // Calculate per-room price: bestOption.price.amount / rooms
         // This preserves whole-stay total because scoring computes priceBasisDKKPerRoom * rooms
@@ -348,16 +358,22 @@ export class KtemiaHotelAdapter implements HotelAdapter {
         const rating = typeof ratingObj?.score === "number" ? ratingObj.score : 0;
         const reviewCount = typeof ratingObj?.reviewCount === "number" ? ratingObj.reviewCount : 0;
 
-        // Booking URL comes from the details endpoint's first bookingOption.
+        // The API doesn't always echo occupancy/date fields; these remain search-scoped observations,
+        // never a verified seller quote. A link needs matching seller, rate and amounts.
+        const totalInfo = bestOption?.totalPrice as KtemiaBookingOption["totalPrice"];
         const detailOptions = h._bookingOptions as KtemiaBookingOption[] | undefined;
-        const bookingUrl =
-          Array.isArray(detailOptions) && detailOptions[0]?.providerUrl
-            ? String(detailOptions[0].providerUrl)
-            : "";
+        const match = Array.isArray(detailOptions) ? detailOptions.find(option =>
+          option.provider === seller && !!bestOption?.rateType && option.rateType === bestOption.rateType &&
+          option.price?.currency === currency && sameMoney(option.price?.amount, priceAmount) &&
+          totalInfo?.currency === currency && option.totalPrice?.currency === currency &&
+          sameMoney(option.totalPrice?.amount, totalInfo.amount)
+        ) : undefined;
+        const bookingUrl = safeProviderUrl(match?.providerUrl);
 
         return {
           id: `kt_h_${String(h.id || "")}`,
           destinationId,
+          quote: { provider: this.name, seller, currency, groupAmountDKK: priceAmount, adults, rooms, fetchedAt, status: "indicative" },
           name: String(h.name || "Unknown Hotel"),
           areaLabel,
           pool: hasPool,

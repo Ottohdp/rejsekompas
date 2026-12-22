@@ -54,12 +54,9 @@ describe("withTimeout", () => {
 
   it("does not fire the timeout once the promise settles", async () => {
     vi.useFakeTimers();
-    const onTimeout = vi.fn();
-
-    await withTimeout(Promise.resolve(1), 50);
-    // Let the window pass; the timer must have been cleaned up.
-    await vi.advanceTimersByTimeAsync(100);
-
-    expect(onTimeout).not.toHaveBeenCalled();
+    await expect(withTimeout(Promise.resolve(42), 100)).resolves.toBe(42);
+    expect(vi.getTimerCount()).toBe(0);
+    await expect(withTimeout(Promise.reject(new Error("failed")), 100)).rejects.toThrow("failed");
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

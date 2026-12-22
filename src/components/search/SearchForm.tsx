@@ -3,7 +3,7 @@
 
 import { HotelCitySelect } from "./SunsetPrices";
 import LocalPrices from "./LocalPrices";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { TravelType } from "@/lib/types";
 import { defaultFormValues } from "@/components/search/defaults";
 import { WishesPanel } from "@/components/search/WishesPanel";
@@ -11,6 +11,7 @@ import { TravelTypeChips } from "@/components/search/TravelTypeChips";
 import BestPeriods from "@/components/proposal/BestPeriods";
 import { formatDateShortDa } from "@/lib/format";
 import { SearchFormValues } from "@/components/search/defaults";
+import { travelSearchInputSchema } from "@/lib/validation";
 
 // Thailand-tørsæson: november til marts. Vis hint når brugeren søger Thailand
 // uden for dette vindue.
@@ -32,11 +33,13 @@ function THAILAND_HINT(values: SearchFormValues): boolean {
 export default function SearchForm({
   initial,
   onSubmit,
+  onDraftChange,
   isSearching = false,
 }: {
   initial?: Partial<SearchFormValues>;
   isSearching?: boolean;
   onSubmit: (values: SearchFormValues) => void;
+  onDraftChange?: (values: SearchFormValues) => void;
 }) {
   const [values, setValues] = useState<SearchFormValues>({
     ...defaultFormValues,
@@ -47,7 +50,12 @@ export default function SearchForm({
     },
   });
 
-  const [lang, setLang] = useState(values.lang);
+  const [attempted, setAttempted] = useState(false);
+  useEffect(() => { onDraftChange?.(values); }, [onDraftChange, values]);
+  const lang = values.lang;
+  const validation = travelSearchInputSchema.safeParse(values);
+  const issue = attempted && !validation.success ? validation.error.issues[0] : undefined;
+  const invalid = (field: string) => issue?.path[0] === field;
 
   const hasTravelType = values.travelTypes && values.travelTypes.length > 0;
   const isFlex = values.dateMode === "flex";
@@ -55,11 +63,16 @@ export default function SearchForm({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!hasTravelType || isSearching) return;
+    setAttempted(true);
+    if (!validation.success) {
+      if (["fromAirportCode", "travelersAdults", "rooms"].includes(String(validation.error.issues[0]?.path[0]))) e.currentTarget.querySelector("details.travel-advanced")?.setAttribute("open", "");
+      return;
+    }
     onSubmit(values);
   };
 
   return (
-    <form className="travel-search" onSubmit={handleSubmit} aria-label="Søg efter fly og hotel">
+    <form className="travel-search" onSubmit={handleSubmit} noValidate aria-label="Søg efter fly og hotel">
       {/* Primær række: destination + submit */}
       <div className="travel-search-primary">
         <div className="travel-destination">
@@ -107,6 +120,8 @@ export default function SearchForm({
           <label htmlFor="departure" className="text-sm font-medium">Afrejsedato</label>
           <input
             id="departure"
+            aria-invalid={invalid("departureDate")}
+            aria-describedby={invalid("departureDate") ? "search-input-error" : undefined}
             type="date"
             value={values.departureDate}
             onChange={(e) => setValues((v) => ({ ...v, departureDate: e.target.value }))}
@@ -118,6 +133,8 @@ export default function SearchForm({
           <label htmlFor="return" className="text-sm font-medium">Returdato</label>
           <input
             id="return"
+            aria-invalid={invalid("returnDate")}
+            aria-describedby={invalid("returnDate") ? "search-input-error" : undefined}
             type="date"
             value={values.returnDate}
             onChange={(e) => setValues((v) => ({ ...v, returnDate: e.target.value }))}
@@ -130,6 +147,8 @@ export default function SearchForm({
             <label htmlFor="flex-days" className="text-sm font-medium">Antal fleksible dage</label>
             <input
               id="flex-days"
+              aria-invalid={invalid("flexDays")}
+              aria-describedby={invalid("flexDays") ? "search-input-error" : undefined}
               type="number"
               min={0}
               max={30}
@@ -150,10 +169,13 @@ export default function SearchForm({
             value={values.budgetBasisFlightHotelDKK}
             onChange={(e) => setValues((v) => ({ ...v, budgetBasisFlightHotelDKK: Number(e.target.value) }))}
             className="mt-1 w-full border border-border rounded-lg px-3 py-2 bg-background"
-            aria-describedby="budget-help"
+            aria-invalid={invalid("budgetBasisFlightHotelDKK")}
+            aria-describedby={invalid("budgetBasisFlightHotelDKK") ? "budget-help search-input-error" : "budget-help"}
           />
         </div>
       </div>
+
+      {issue && <p role="alert" id="search-input-error" className="travel-alert mt-2">{issue.message}</p>}
 
       {/* Fleksibel: vis anbefalede billigste perioder */}
       {isFlex && values.destinationQuery && (
@@ -180,12 +202,14 @@ export default function SearchForm({
 
       {/* Avancerede valg: uden dato-mode (flyttet til toppen) */}
       <details className="travel-advanced">
-        <summary>Flere søgevalg</summary>
+        <summary><span>Flere søgevalg</span> <small> · {values.fromAirportCode || "Ingen lufthavn"} · {values.travelersAdults} voksne · {values.rooms} {values.rooms === 1 ? "værelse" : "værelser"}</small></summary>
         <div className="travel-options">
           <div>
             <label htmlFor="origin" className="text-sm font-medium">Afrejselufthavn (kode)</label>
             <input
               id="origin"
+              aria-invalid={invalid("fromAirportCode")}
+              aria-describedby={invalid("fromAirportCode") ? "search-input-error" : undefined}
               value={values.fromAirportCode}
               onChange={(e) =>
                 setValues((v) => ({ ...v, fromAirportCode: e.target.value.toUpperCase().slice(0, 3) }))
@@ -197,7 +221,8 @@ export default function SearchForm({
           <div className="flex gap-2 items-center">
             <button
               type="button"
-              onClick={() => { setLang("da"); setValues((v) => ({ ...v, lang: "da" })); }}
+              aria-pressed={lang === "da"}
+              onClick={() => { setValues((v) => ({ ...v, lang: "da" })); }}
               className={
                 lang === "da"
                   ? "px-3 py-1 rounded-lg text-xs border border-border bg-foreground text-background"
@@ -208,7 +233,8 @@ export default function SearchForm({
             </button>
             <button
               type="button"
-              onClick={() => { setLang("en"); setValues((v) => ({ ...v, lang: "en" })); }}
+              aria-pressed={lang === "en"}
+              onClick={() => { setValues((v) => ({ ...v, lang: "en" })); }}
               className={
                 lang === "en"
                   ? "px-3 py-1 rounded-lg text-xs border border-border bg-foreground text-background"
@@ -223,6 +249,8 @@ export default function SearchForm({
             <label htmlFor="adults" className="text-sm font-medium">Antal voksne</label>
             <input
               id="adults"
+              aria-invalid={invalid("travelersAdults")}
+              aria-describedby={invalid("travelersAdults") ? "search-input-error" : undefined}
               type="number"
               min={1}
               max={9}
@@ -236,6 +264,8 @@ export default function SearchForm({
             <label htmlFor="rooms" className="text-sm font-medium">Antal værelser</label>
             <input
               id="rooms"
+              aria-invalid={invalid("rooms")}
+              aria-describedby={invalid("rooms") ? "search-input-error" : undefined}
               type="number"
               min={1}
               max={9}
@@ -245,8 +275,8 @@ export default function SearchForm({
             />
           </div>
 
-          <div className="travel-form-wide travel-form-types md:col-span-2">
-            <label className="text-sm font-medium">Rejsetype</label>
+          <div className="travel-form-wide travel-form-types md:col-span-2" role="group" aria-labelledby="travel-type-label">
+            <span id="travel-type-label" className="text-sm font-medium">Rejsetype</span>
             <TravelTypeChips
               value={values.travelTypes as unknown as string[]}
               onChange={(next) => {
@@ -261,8 +291,8 @@ export default function SearchForm({
             )}
           </div>
 
-          <div className="travel-form-wide travel-form-wishes md:col-span-2">
-            <label className="text-sm font-medium">Ønsker</label>
+          <div className="travel-form-wide travel-form-wishes md:col-span-2" role="group" aria-labelledby="travel-wishes-label">
+            <span id="travel-wishes-label" className="text-sm font-medium">Ønsker</span>
             <div className="mt-2">
               <WishesPanel wishes={values.wishes} onChange={(w) => setValues((v) => ({ ...v, wishes: w }))} />
               <label className="mt-3 flex items-start gap-3 text-sm font-medium cursor-pointer">

@@ -11,6 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    setupFiles: ["./tests/isolate-disk.ts"],
     globals: true,
     include: ["tests/integration/**/*.test.ts"],
     env: {

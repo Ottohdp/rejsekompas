@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, ErrorInfo, ReactNode, useState } from "react";
+import { Component, ErrorInfo, ReactNode } from "react";
 
 interface Props {
   children: ReactNode;
@@ -57,7 +57,6 @@ export function ErrorBoundaryFallback({
   children,
   fallback,
 }: Props & { fallback?: ReactNode }): ReactNode {
-  const [state, setState] = useState<State>({ hasError: false, errorMessage: "" });
 
   // React 19 supports onError on elements; for older React we use a class.
   // This wrapper is kept simple: delegate to class boundary internally.

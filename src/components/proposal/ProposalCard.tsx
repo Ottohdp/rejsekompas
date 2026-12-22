@@ -1,39 +1,7 @@
 import { atlasLeaves } from "@/components/atlas/leaves";
 import { TripProposal } from "@/lib/types";
 import { formatDateShortDa, formatDKK, formatClockTimeDa, isPriceStale } from "@/lib/format";
-import { weatherLabel, weatherComfort } from "@/lib/weather";
-import { PriceHistoryBadge } from "@/components/proposal/PriceHistoryBadge";
-
-export function ScoreBadge({
-  title,
-  proposal,
-  kind,
-}: {
-  title: string;
-  proposal: TripProposal;
-  kind: "topMatch" | "bestHotel" | "cheapest";
-}) {
-  const scoreText =
-    kind === "topMatch"
-      ? "Bedste samlede match"
-      : kind === "bestHotel"
-        ? "Bedst anmeldt hotel"
-        : "Billigste match";
-
-  return (
-    <div className="text-xs uppercase tracking-wide text-muted-foreground">
-      {title}: <span className="text-foreground">{scoreText}</span>
-      <div className="mt-1 font-medium">{formatDKK(proposal.totalBasisDKK)} basis</div>
-      <div className="text-[11px] mt-1">
-        Fly: {proposal.flight.airline} • {proposal.flight.direct ? "direkte" : "1+ stop"}
-      </div>
-      <div className="text-[11px] mt-1">
-        {formatDateShortDa(proposal.flight.arriveDate)} →{" "}
-        {formatDateShortDa(proposal.flight.returnArriveDate)} • {proposal.nights} nætter
-      </div>
-    </div>
-  );
-}
+import { weatherLabel } from "@/lib/weather";
 
 function providerLink(value: string) {
   try {
@@ -52,8 +20,11 @@ export function ProposalCard({ proposal, label, budget }: {
 }) {
   const leaf = atlasLeaves.find((entry) => entry.id === proposal.destinationId);
   const directText = proposal.flight.direct ? "Direkte fly" : "Ikke direkte";
-  const isDemo = proposal.isDemo !== false;
-  const links = isDemo
+  const isDemo = proposal.isDemo !== false || proposal.priceStatus !== "indicative" ||
+    !proposal.flight.quote || !proposal.hotel.quote;
+  const stale = isPriceStale(proposal.fetchedAt);
+  const canLink = !isDemo && !stale;
+  const links = !canLink
     ? []
     : [
         { label: "Se fly hos udbyderen", href: providerLink(proposal.flight.bookingUrl) },
@@ -62,7 +33,7 @@ export function ProposalCard({ proposal, label, budget }: {
 
   return (
     <article className="travel-card">
-      <div className="travel-postcard" style={leaf ? { backgroundImage: `url(/atlas/${leaf.slug}.svg)` } : undefined}>
+      <div className="travel-postcard" style={leaf ? { backgroundImage: `url(/atlas/${leaf.slug}.svg), url(/postcard.svg)` } : undefined}>
         <span>REJSEKOMPAS / POSTKORT</span>
         <p>{proposal.destinationLabel}</p>
         <small>Illustration · ikke et hotelbillede</small>
@@ -70,19 +41,23 @@ export function ProposalCard({ proposal, label, budget }: {
       <div className="travel-card-body">
         <div className="travel-card-flags">
           {label && <span>{label}</span>}
-          {isDemo && <small>Demoeksempel <span>– ikke bookbart</span></small>}
+          {isDemo
+            ? <small>Demoeksempel <span>– ikke bookbart</span></small>
+            : <small>Prisobservation <span>– ikke bekræftet købbar</span></small>}
         </div>
         <div className="travel-card-overview">
           <div className="travel-card-title">
             <h3>{proposal.hotel.name}</h3>
             <div className="travel-card-meta">
-              <strong>{proposal.hotel.rating.toFixed(1)}/10</strong> · {proposal.hotel.reviewCount} anmeldelser
+              {proposal.hotel.reviewCount > 0 && proposal.hotel.rating > 0
+                ? <><strong>{proposal.hotel.rating.toFixed(1)}/10</strong> · {proposal.hotel.reviewCount} anmeldelser</>
+                : <span>Bedømmelse ikke oplyst</span>}
             </div>
           </div>
           <div className="travel-card-dates">
             <strong>{proposal.nights} nætter</strong>
             <p>{formatDateShortDa(proposal.flight.departDate)} – {formatDateShortDa(proposal.flight.returnDepartDate)}</p>
-            <p>{directText} · Pool: {proposal.hotel.pool ? "ja" : "nej"}</p>
+            <p>{directText} · Pool: {proposal.hotel.pool ? "ja" : isDemo ? "nej" : "ikke oplyst"}</p>
           </div>
           {proposal.weather && (
             <div className="travel-card-weather">
@@ -96,12 +71,11 @@ export function ProposalCard({ proposal, label, budget }: {
           <div className="travel-card-price">
             <strong>{formatDKK(proposal.totalBasisDKK)}</strong>
             <p>Samlet basispris</p>
-            <PriceHistoryBadge destinationId={proposal.destinationId} />
-            {isPriceStale(proposal.fetchedAt)
+            {!isDemo && (stale
               ? <p className="text-sm text-muted-foreground">Prisen kunne ikke bekræftes</p>
               : proposal.fetchedAt && (
                 <p className="text-xs text-muted-foreground">Pris hentet {formatClockTimeDa(proposal.fetchedAt)}</p>
-              )}
+              ))}
           </div>
         </div>
         {budget !== undefined && (
@@ -124,7 +98,8 @@ export function ProposalCard({ proposal, label, budget }: {
               ))}
             </ul>
           )}
-          <p><strong>Basispris for hele gruppen</strong></p>
+          <p><strong>Basispris for hele gruppen</strong> {isDemo ? "(demo)" : `· ${proposal.flight.quote?.adults} voksne · ${proposal.hotel.quote?.rooms} værelser`}</p>
+          {!isDemo && <p>Separate køb: fly fra {proposal.flight.quote?.provider} ({proposal.flight.quote?.seller}), hotel fra {proposal.hotel.quote?.provider} ({proposal.hotel.quote?.seller}). Tillæg kan ændre totalen.</p>}
           <dl className="travel-extras">
             <div><dt>Fly i alt</dt><dd>{formatDKK(proposal.flightBasisDKKTotal)}</dd></div>
             <div><dt>Hotel i alt</dt><dd>{formatDKK(proposal.hotelBasisDKKTotal)}</dd></div>
@@ -135,12 +110,8 @@ export function ProposalCard({ proposal, label, budget }: {
                         ["Bagage", proposal.bagageDKKTotal], ["Transfer", proposal.transferDKKTotal],
                         ["Måltider", proposal.mealsDKKTotal], ["Afgifter", proposal.localTaxesDKKTotal],
                       ] as const)
-                        .filter((entry) => {
-                          const value = entry[1];
-                          return value != null && Number.isFinite(value);
-                        })
                         .map(([name, value]) => (
-                          <div key={name}><dt>{name}</dt><dd>{formatDKK(value as number)}</dd></div>
+                          <div key={name}><dt>{name}</dt><dd>{value != null && Number.isFinite(value) && value >= 0 ? formatDKK(value) : "Ikke oplyst"}</dd></div>
                         ))}
                     </dl>
         </details>

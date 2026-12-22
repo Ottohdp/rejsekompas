@@ -164,7 +164,8 @@ it("resolves location, searches, polls results, and enriches booking URL from de
   expect(hotel.rating).toBe(9.1);
   expect(hotel.reviewCount).toBe(1386);
   expect(hotel.areaLabel).toBe("Santo António");
-  expect(hotel.bookingUrl).toBe("https://api.ktemia.com/hotels/book?ref=abc123");
+  expect(hotel.bookingUrl).toBe(""); // detail seller/price does not match the observed price
+  expect(hotel.quote).toMatchObject({ groupAmountDKK: 10269, adults: 3, rooms: 2, status: "indicative" });
   expect(result.adapter).toBe("ktemia");
   expect(result.usedMock).toBe(false);
   expect(result.error).toBeUndefined();
@@ -297,4 +298,26 @@ it("uses cache for repeated queries", async () => {
     (c) => new URL(String(c[0])).pathname === "/hotels/locations"
   );
   expect(locationCalls).toHaveLength(1);
+});
+
+it("attaches a link only when result id, seller, rate and amounts match", async () => {
+  const details = hotelDetailsBody();
+  const best = hotelResultsBody().hotels[0].bestOption;
+  details.bookingOptions[0] = { ...details.bookingOptions[0], provider: best.provider, price: best.price, totalPrice: best.totalPrice };
+  vi.stubGlobal("fetch", routeFetch([["/hotels/locations", LOCATIONS_OK], ["/hotels/search", SEARCH_OK], ["/hotels/results", () => jsonResponse(hotelResultsBody())], ["/hotels/details", () => jsonResponse(details)]]));
+  expect((await new KtemiaHotelAdapter().searchHotels(INPUT)).items[0].bookingUrl).toBe("https://api.ktemia.com/hotels/book?ref=abc123");
+});
+
+it("rejects missing currency and explicitly mismatched occupancy or dates", async () => {
+  const body = hotelResultsBody();
+  const base = body.hotels[0];
+  const make = () => jsonResponse({ hotels: [base] });
+  vi.stubGlobal("fetch", routeFetch([["/hotels/locations", LOCATIONS_OK], ["/hotels/search", SEARCH_OK], ["/hotels/results", make]]));
+  base.bestOption.price.currency = "";
+  expect((await new KtemiaHotelAdapter().searchHotels(INPUT)).items).toEqual([]);
+  base.bestOption.price.currency = "DKK";
+  Object.assign(base, { adults: 1 });
+  expect((await new KtemiaHotelAdapter().searchHotels(INPUT)).items).toEqual([]);
+  Object.assign(base, { adults: 3, checkout: "2027-02-16" });
+  expect((await new KtemiaHotelAdapter().searchHotels(INPUT)).items).toEqual([]);
 });

@@ -200,6 +200,7 @@ it("returns empty items and NO_RESULTS error when API reports no results", async
     departDate: "2027-02-10",
     returnDate: "2027-02-17",
     destinationId: "LIS",
+    adults: 3,
   });
 
   expect(result.items).toEqual([]);
@@ -216,6 +217,7 @@ it("returns error when search fails (non-2xx)", async () => {
     departDate: "2027-02-10",
     returnDate: "2027-02-17",
     destinationId: "LIS",
+    adults: 3,
   });
 
   expect(result.items).toEqual([]);
@@ -233,6 +235,7 @@ it("returns rate_limited error on 429", async () => {
     departDate: "2027-02-10",
     returnDate: "2027-02-17",
     destinationId: "LIS",
+    adults: 3,
   });
 
   expect(result.items).toEqual([]);
@@ -249,6 +252,7 @@ it("returns empty items when no key is configured", async () => {
     departDate: "2027-02-10",
     returnDate: "2027-02-17",
     destinationId: "LIS",
+    adults: 3,
   });
 
   expect(result.items).toEqual([]);
@@ -309,6 +313,7 @@ it("drops flights with invalid or missing prices", async () => {
     departDate: "2027-02-10",
     returnDate: "2027-02-17",
     destinationId: "LIS",
+    adults: 3,
   });
 
   // Only the valid flight with price 1000 should be included
@@ -326,6 +331,7 @@ it("uses cache for repeated queries", async () => {
     departDate: "2027-02-10",
     returnDate: "2027-02-17",
     destinationId: "LIS",
+    adults: 3,
   };
 
   await adapter.searchFlights(input); // First call - hits API
@@ -371,7 +377,8 @@ it("stops enriching booking URLs at the first 429 and keeps prices for the rest"
         // First detail call succeeds, the second is rate-limited (429).
         return detailCalls === 1
           ? jsonResponse({
-              bookingOptions: [{ providerCode: "X", providerUrl: "https://api.ktemia.com/flights/book?ref=a" }],
+              resultId: "a",
+              bookingOptions: [{ providerCode: "X", providerUrl: "https://api.ktemia.com/flights/book?ref=a", price: 1300, currency: "DKK", totalPrice: 3900 }],
             })
           : new Response(null, { status: 429 });
       },
@@ -384,6 +391,7 @@ it("stops enriching booking URLs at the first 429 and keeps prices for the rest"
     departDate: "2027-02-10",
     returnDate: "2027-02-17",
     destinationId: "LIS",
+    adults: 3,
   });
 
   // All three flights keep their prices; only the first has a booking URL.
@@ -394,4 +402,30 @@ it("stops enriching booking URLs at the first 429 and keeps prices for the rest"
   expect(result.items[2].bookingUrl).toBe("");
   // We must NOT keep hammering details after the 429.
   expect(detailCalls).toBe(2);
+});
+
+const scopedFlight = { fromAirportCode: "CPH", departDate: "2027-02-10", returnDate: "2027-02-17", destinationId: "LIS", adults: 3 };
+
+it("rejects a missing currency, mismatched group amount and wrong return day", async () => {
+  const body = flightResultsBody();
+  const base = body.flights[0];
+  base.bookingOptions = [{ ...base.bookingOptions[0], currency: "" }];
+  vi.stubGlobal("fetch", routeFetch([["/flights/search", SEARCH_OK], ["/flights/results", () => jsonResponse(body)]]));
+  expect((await new KtemiaFlightAdapter().searchFlights(scopedFlight)).items).toEqual([]);
+  base.bookingOptions = [{ ...base.bookingOptions[0], currency: "DKK", totalPrice: 1311 }];
+  expect((await new KtemiaFlightAdapter().searchFlights(scopedFlight)).items).toEqual([]);
+  base.bookingOptions[0].totalPrice = 3931;
+  base.legs[1].departure = "2027-02-18T16:55:00";
+  expect((await new KtemiaFlightAdapter().searchFlights(scopedFlight)).items).toEqual([]);
+});
+
+it("keeps the explicit group total, original timestamp, and drops mismatched seller link", async () => {
+  const body = flightDetailsBody();
+  body.bookingOptions[0].providerCode = "OTHER";
+  vi.stubGlobal("fetch", routeFetch([["/flights/search", SEARCH_OK], ["/flights/results", () => jsonResponse(flightResultsBody())], ["/flights/details", () => jsonResponse(body)]]));
+  const adapter = new KtemiaFlightAdapter();
+  const first = await adapter.searchFlights(scopedFlight);
+  expect(first.items[0].quote).toMatchObject({ groupAmountDKK: 3931, adults: 3, currency: "DKK", status: "indicative" });
+  expect(first.items[0].bookingUrl).toBe("");
+  expect((await adapter.searchFlights(scopedFlight)).items[0].quote?.fetchedAt).toBe(first.items[0].quote?.fetchedAt);
 });

@@ -30,16 +30,38 @@ it("presents separate whole-party flight and hotel basis prices", () => {
   expect(screen.getByText("Hotel i alt").nextElementSibling?.textContent).toBe(formatDKK(proposal.hotel.priceBasisDKKPerRoom * input.rooms));
 });
 
-it("shows separate provider links for a non-demo result", () => {
-  const live = { ...withLinks, isDemo: false };
+const quote = { provider: "fixture", seller: "fixture", currency: "DKK" as const, adults: input.travelersAdults,
+  groupAmountDKK: 1000, status: "indicative" as const, fetchedAt: Date.now() };
+const observation = { ...withLinks, isDemo: false, priceStatus: "indicative" as const,
+  fetchedAt: quote.fetchedAt, flight: { ...withLinks.flight, quote },
+  hotel: { ...withLinks.hotel, quote: { ...quote, rooms: input.rooms } } };
+
+it("shows separate provider links only for a recent provenance-valid observation", () => {
+  const live = observation;
   render(<ProposalCard proposal={live} />);
   expect(screen.getByRole("link", { name: "Se fly hos udbyderen" }).getAttribute("href")).toBe(withLinks.flight.bookingUrl);
   expect(screen.getByRole("link", { name: "Se hotel hos udbyderen" }).getAttribute("href")).toBe(withLinks.hotel.bookingUrl);
 });
 
 it("does not render a missing provider link or a placeholder as a booking option", () => {
-  const incomplete = { ...proposal, isDemo: false, flight: { ...proposal.flight, bookingUrl: "" } };
+  const incomplete = { ...observation, flight: { ...observation.flight, bookingUrl: "" }, hotel: { ...observation.hotel, bookingUrl: "https://example.com/placeholder" } };
   render(<ProposalCard proposal={incomplete} />);
   expect(screen.queryAllByRole("link")).toHaveLength(0);
   expect(screen.getByText(/bookinglinks er ikke tilgængelige/i)).toBeTruthy();
+});
+
+it("hides stale or missing-provenance links", () => {
+  const stale = { ...observation, fetchedAt: Date.now() - 600000 };
+  const rendered = render(<ProposalCard proposal={stale} />);
+  expect(screen.queryAllByRole("link")).toHaveLength(0);
+  rendered.rerender(<ProposalCard proposal={{ ...withLinks, isDemo: false }} />);
+  expect(screen.queryAllByRole("link")).toHaveLength(0);
+  expect(screen.getByText(/ikke bookbart/i)).toBeTruthy();
+});
+
+it("preserves unknown extras, rather than silently dropping them", () => {
+  const {container} = render(<ProposalCard proposal={{ ...observation, bagageDKKTotal: null, localTaxesDKKTotal: null }} />);
+  container.querySelector("details")!.open = true;
+  expect(screen.getByText("Bagage").nextElementSibling?.textContent).toBe("Ikke oplyst");
+  expect(screen.getByText("Afgifter").nextElementSibling?.textContent).toBe("Ikke oplyst");
 });

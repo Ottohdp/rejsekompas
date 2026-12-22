@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
+    "test:ui:offline": "node e2e/offline-smoke.mjs",
+    "test:api-sh-pilot": "node --test experiments/api-sh-pilot/pilot.test.mjs",
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:livepilot": "vitest run --config vitest.livepilot.config.ts",
@@ -17,7 +19,6 @@
     "test:live": "vitest run --config vitest.live.config.ts"
   },
   "dependencies": {
-    "clsx": "^2.1.1",
     "next": "14.2.35",
     "node-html-parser": "^9.0.21",
     "playwright": "^1.65.2",

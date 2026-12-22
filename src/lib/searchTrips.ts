@@ -5,6 +5,7 @@ import { flightManager } from "@/lib/adapters/flight/manager";
 import { hotelManager } from "@/lib/adapters/hotel/manager";
 import type { AdapterAttempt } from "@/lib/adapters/failover";
 import { env } from "@/lib/config";
+import { validQuote } from "@/lib/quote";
 import { getDestinationWeather } from "@/lib/weather";
 import { addSearchHistory } from "@/lib/searchHistory";
 
@@ -30,8 +31,8 @@ export async function searchTrips(input: TravelSearchInput) {
     query === matchedDest.nameEn.toLowerCase()
   );
   const extCodes = matchedDest && EXTERNAL_DESTINATION_CODES[matchedDest.id];
-  const flightDestCode = extCodes?.flight;
   const hotelDestCode = extCodes?.hotel;
+  const flightDestCode = extCodes?.flight;
 
   function normalizeProviderIds<T extends { destinationId: string }>(offers: T[], externalId?: string): T[] {
     if (!matchedDest) return [];
@@ -88,8 +89,6 @@ export async function searchTrips(input: TravelSearchInput) {
       destinationId: matchedDest.id,
       adults: input.travelersAdults,
     });
-    allFlights.push(...(flightResult.usedMock ? flightResult.items : normalizeProviderIds(flightResult.items, matchedDest.id)));
-    if (flightResult.usedMock) for (const offer of flightResult.items) demoFlightIds.add(offer.id);
     if (flightResult.items.length > 0 && flightSource === "mock") {
       flightSource = flightResult.adapter;
     }
@@ -103,8 +102,24 @@ export async function searchTrips(input: TravelSearchInput) {
       adults: input.travelersAdults,
       rooms: input.rooms,
     });
-    allHotels.push(...(hotelResult.usedMock ? hotelResult.items : normalizeProviderIds(hotelResult.items, hotelDestCode)));
-    if (hotelResult.usedMock) for (const offer of hotelResult.items) demoHotelIds.add(offer.id);
+    const flights = flightResult.usedMock ? [] : normalizeProviderIds(flightResult.items, flightDestCode).filter(f =>
+      f.departAirportCode === input.fromAirportCode && f.departDate === pair.depart &&
+      f.returnDepartDate === pair.return && validQuote(f.quote, input.travelersAdults));
+    const hotels = hotelResult.usedMock ? [] : normalizeProviderIds(hotelResult.items, hotelDestCode).filter(h =>
+      h.checkOutDate === pair.return && validQuote(h.quote, input.travelersAdults, input.rooms));
+    // Never combine a real observation with demo amounts or an unverified legacy adapter.
+    const compatible = flights.some(f => hotels.some(h => h.destinationId === f.destinationId &&
+      h.checkInDate === f.arriveDate && h.checkOutDate === f.returnDepartDate));
+    if (compatible) {
+      allFlights.push(...flights);
+      allHotels.push(...hotels);
+    } else {
+      const demo = offersForDates(pair.depart, pair.return, input.fromAirportCode, [matchedDest.id]);
+      allFlights.push(...demo.flights);
+      allHotels.push(...demo.hotels);
+      demo.flights.forEach(f => demoFlightIds.add(f.id));
+      demo.hotels.forEach(h => demoHotelIds.add(h.id));
+    }
     if (hotelResult.items.length > 0 && hotelSource === "mock") {
       hotelSource = hotelResult.adapter;
     }
@@ -126,7 +141,7 @@ export async function searchTrips(input: TravelSearchInput) {
     return true;
   });
 
-  const usedMock = flightSource === "mock" && hotelSource === "mock";
+  const usedMock = demoFlightIds.size > 0 || demoHotelIds.size > 0;
 
   const ranked = scoreAndRankTrip(
     input,
@@ -152,16 +167,18 @@ export async function searchTrips(input: TravelSearchInput) {
 
   // Gem søgninger til prishistorik (ikke-blokerende, fejl tolereres)
   for (const proposal of ranked.proposals) {
+    if (!proposal.flight.quote || !proposal.hotel.quote ||
+        demoFlightIds.has(proposal.flight.id) || demoHotelIds.has(proposal.hotel.id)) continue;
     try {
       addSearchHistory({
         destinationId: proposal.destinationId,
         destinationLabel: proposal.destinationLabel,
-        departureDate: input.departureDate,
-        returnDate: input.returnDate,
+        departureDate: proposal.flight.departDate,
+        returnDate: proposal.flight.returnDepartDate,
         totalBasisDKK: proposal.totalBasisDKK,
         flightBasisDKKTotal: proposal.flightBasisDKKTotal,
         hotelBasisDKKTotal: proposal.hotelBasisDKKTotal,
-        fetchedAt: Date.now(),
+        fetchedAt: Math.min(proposal.flight.quote.fetchedAt, proposal.hotel.quote.fetchedAt),
       });
     } catch {
       // Prishistorik er best effort; fejl må ikke blokere søgningen
@@ -174,6 +191,8 @@ export async function searchTrips(input: TravelSearchInput) {
       ...proposal,
       weather: weatherByDest.get(proposal.destinationId) ?? undefined,
       isDemo: demoFlightIds.has(proposal.flight.id) || demoHotelIds.has(proposal.hotel.id),
+      priceStatus: (demoFlightIds.has(proposal.flight.id) || demoHotelIds.has(proposal.hotel.id)) ? "demo" as const : "indicative" as const,
+      fetchedAt: proposal.flight.quote && proposal.hotel.quote ? Math.min(proposal.flight.quote.fetchedAt, proposal.hotel.quote.fetchedAt) : undefined,
     })),
     meta: ranked.meta,
     usedAdapters: {

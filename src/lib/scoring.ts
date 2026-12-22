@@ -47,10 +47,6 @@ export const SEASONS: Record<string, SeasonProfile> = {
   lisbon: { goodMonths: [3, 4, 5, 6, 9, 10], shoulderMonths: [2, 7, 8, 11], badMonths: [12, 1] },
 };
 
-function monthNumber(isoDate: string): number {
-  return new Date(isoDate + "T00:00:00Z").getMonth() + 1; // 1-12
-}
-
 function seasonScore(departDate: string, returnDate: string, dest: Destination): number {
   const profile = SEASONS[dest.id];
   if (!profile) return 0.5; // neutral for ukendte destinationer
@@ -169,7 +165,9 @@ export function scoreAndRankTrip(
   const proposalsRaw: TripProposal[] = [];
 
   for (const f of flights) {
+    if (!Number.isFinite(f.priceBasisDKKPerAdult) || f.priceBasisDKKPerAdult <= 0) continue;
     for (const h of hotels.filter((x) => x.destinationId === f.destinationId)) {
+      if (!Number.isFinite(h.priceBasisDKKPerRoom) || h.priceBasisDKKPerRoom <= 0) continue;
       if (h.checkInDate !== f.arriveDate || h.checkOutDate !== f.returnDepartDate) {
         continue;
       }
@@ -182,8 +180,8 @@ export function scoreAndRankTrip(
         (input.wishes.nearBeach && !(h.beachDistanceKm != null && h.beachDistanceKm >= 0 && h.beachDistanceKm <= NEAR_BEACH_KM))
       )) continue;
 
-      const flightBasisDKKTotal = f.priceBasisDKKPerAdult * input.travelersAdults;
-      const hotelBasisDKKTotal = h.priceBasisDKKPerRoom * input.rooms;
+      const flightBasisDKKTotal = f.quote?.groupAmountDKK ?? f.priceBasisDKKPerAdult * input.travelersAdults;
+      const hotelBasisDKKTotal = h.quote?.groupAmountDKK ?? h.priceBasisDKKPerRoom * input.rooms;
       const totalBasisDKK = flightBasisDKKTotal + hotelBasisDKKTotal;
 
       if (totalBasisDKK > input.budgetBasisFlightHotelDKK + 0.0001) continue;
@@ -192,28 +190,24 @@ export function scoreAndRankTrip(
       if (!dest) continue;
 
       // --- Scoring components ---
-      const hotelRatingScore = h.rating / 10;
-      const reviewsScore = clamp01(Math.log10(Math.max(10, h.reviewCount)) / 4);
+      const hotelRatingScore = clamp01(Number.isFinite(h.rating) ? h.rating / 10 : 0);
+      const reviewsScore = clamp01(Math.log10(Math.max(10, Number.isFinite(h.reviewCount) ? h.reviewCount : 0)) / 4);
 
       // Dynamic weights based on user wishes
-      // Base weights: rating (0.35), reviews (0.15). Remaining (0.5) shared among wishes.
+      // Rating (0.28), reviews (0.10), travel type (0.08), season (0.06), stops (0.04), and wishes (0.44) sum to 1.
       const hasPoolWish = !!input.wishes.pool;
       const hasBeachWish = !!input.wishes.nearBeach;
       const hasDirectWish = !!input.wishes.directFlight;
 
       // Calculate dynamic weights for wishes
-      // We distribute 0.5 across the wishes the user actually cares about.
+      // Distribute the wish weight across the wishes the user actually selected.
       // If they only care about one, it gets more weight.
       const activeWishes = [hasPoolWish, hasBeachWish, hasDirectWish].filter(Boolean).length;
       
-      const poolWeight = activeWishes > 0 ? (hasPoolWish ? 0.5 / activeWishes : 0) : 0.1;
-      const beachWeight = activeWishes > 0 ? (hasBeachWish ? 0.5 / activeWishes : 0) : 0.1;
-      const directWeight = activeWishes > 0 ? (hasDirectWish ? 0.5 / activeWishes : 0) : 0.1;
-      
-      // Fallback: if no wishes at all, distribute evenly
-      const finalPoolWeight = activeWishes > 0 ? poolWeight : 0.16;
-      const finalBeachWeight = activeWishes > 0 ? beachWeight : 0.16;
-      const finalDirectWeight = activeWishes > 0 ? directWeight : 0.16;
+      const wishWeight = 0.44;
+      const poolWeight = activeWishes > 0 ? (hasPoolWish ? wishWeight / activeWishes : 0) : wishWeight / 3;
+      const beachWeight = activeWishes > 0 ? (hasBeachWish ? wishWeight / activeWishes : 0) : wishWeight / 3;
+      const directWeight = activeWishes > 0 ? (hasDirectWish ? wishWeight / activeWishes : 0) : wishWeight / 3;
 
       const poolScore = input.wishes.pool
         ? h.pool ? 1 : 0
@@ -250,9 +244,9 @@ export function scoreAndRankTrip(
       const score =
         hotelRatingScore * 0.28 +
         reviewsScore * 0.10 +
-        poolScore * finalPoolWeight +
-        nearBeachScore * finalBeachWeight +
-        directFlightScore * finalDirectWeight +
+        poolScore * poolWeight +
+        nearBeachScore * beachWeight +
+        directFlightScore * directWeight +
         travelTypeScore * 0.08 +
         s * 0.06 +
         st * 0.04;

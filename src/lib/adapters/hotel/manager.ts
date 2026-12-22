@@ -1,5 +1,6 @@
 // Manager that tries hotel adapters in order, with failover:
 //   Ktemia → StayAPI → Hotelbeds → Makcorps → mock (always last)
+// StayAPI returns no offers until destinations map to verified hotel IDs.
 //
 // See ../failover for error classification, cooldowns and priority overrides.
 import { HotelAdapter, SearchResult, HotelOffer } from "@/lib/adapters/base";

@@ -51,7 +51,19 @@ export type TravelSearchInput = {
   hotelDirectMatchStrict: boolean; // always true in our current UX
 };
 
+export type QuoteProvenance = {
+  provider: string;
+  seller: string;
+  currency: "DKK";
+  groupAmountDKK: number;
+  adults: number;
+  rooms?: number;
+  fetchedAt: number;
+  status: "indicative";
+};
+
 export type FlightOffer = {
+  quote?: QuoteProvenance;
   id: string;
   destinationId: string;
 
@@ -77,6 +89,7 @@ export type FlightOffer = {
 };
 
 export type HotelOffer = {
+  quote?: QuoteProvenance;
   id: string;
   destinationId: string;
   name: string;
@@ -101,6 +114,7 @@ export type HotelOffer = {
 
 export type TripProposal = {
   id: string;
+  priceStatus?: "demo" | "indicative";
   isDemo?: boolean; // Set on search results from the data sources used by this proposal.
   destinationId: string;
   destinationLabel: string;

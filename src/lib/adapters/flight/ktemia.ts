@@ -1,3 +1,4 @@
+import { EXTERNAL_DESTINATION_CODES } from "@/lib/mockOffers";
 // Ktemia travel API adapter for flights.
 // Docs: https://www.ktemia.com/docs/api/flights/search/
 // Token-based flow: POST /flights/search → GET /flights/results?token={searchToken}
@@ -5,6 +6,7 @@
 import { FlightAdapter, SearchResult, FlightOffer } from "@/lib/adapters/base";
 import { env } from "@/lib/config";
 import { cache, cacheKey } from "@/lib/cache";
+import { sameMoney, safeProviderUrl, scopeMatches } from "@/lib/quote";
 
 /**
  * Results arrive cheapest-first; only the leading slice gets a details call to fetch
@@ -32,8 +34,8 @@ export class KtemiaFlightAdapter implements FlightAdapter {
 
     // Ktemia requires IATA codes for origin/destination
     const origin = input.fromAirportCode;
-    const destination = input.destinationId;
-    if (!origin || !destination) {
+    const destination = input.destinationId && (EXTERNAL_DESTINATION_CODES[input.destinationId]?.flight ?? input.destinationId);
+    if (!origin || !destination || !/^[A-Z]{3}$/.test(origin) || !/^[A-Z]{3}$/.test(destination)) {
       return {
         items: [],
         source: "api",
@@ -108,7 +110,7 @@ export class KtemiaFlightAdapter implements FlightAdapter {
       }
 
       // Step 2: Poll for results (wait 2-5 seconds for domestic, longer for long-haul)
-      const results = await this.fetchFlightResults(searchToken, input.destinationId);
+      const results = await this.fetchFlightResults(searchToken, { origin, destination, departDate: input.departDate, returnDate: input.returnDate, adults: adultCount });
 
       // Handle NO_RESULTS case
       if (results.length === 0) {
@@ -157,7 +159,7 @@ export class KtemiaFlightAdapter implements FlightAdapter {
    */
   private async fetchFlightResults(
     searchToken: string,
-    destinationId?: string | null
+    ctx: { origin: string; destination: string; departDate: string; returnDate: string; adults: number }
   ): Promise<FlightOffer[]> {
     const maxAttempts = 10;
     const pollInterval = 1000; // 1 second
@@ -190,6 +192,7 @@ export class KtemiaFlightAdapter implements FlightAdapter {
         // (429 after ~4 rapid calls, no retry-after header). Fetch one at a time and
         // stop at the first 429: the cheapest results keep their booking links, the
         // rest keep prices but no URL (the UI hides the provider link in that case).
+        const fetchedAt = Date.now();
         const flights = data.flights as Record<string, unknown>[];
         const enriched: Record<string, unknown>[] = [];
         const head = flights.slice(0, MAX_DETAIL_LOOKUPS);
@@ -218,7 +221,7 @@ export class KtemiaFlightAdapter implements FlightAdapter {
             }
             if (detailRes.ok) {
               const detailData = await detailRes.json();
-              enriched.push({ ...f, _bookingOptions: detailData.bookingOptions });
+              enriched.push({ ...f, _bookingOptions: detailData.resultId === flightId ? detailData.bookingOptions : undefined });
               continue;
             }
           } catch {
@@ -226,7 +229,7 @@ export class KtemiaFlightAdapter implements FlightAdapter {
           }
           enriched.push(f);
         }
-        return this.normalizeFlights([...enriched, ...flights.slice(stoppedAt)], destinationId);
+        return this.normalizeFlights([...enriched, ...flights.slice(stoppedAt)], ctx, fetchedAt);
       }
 
       // If we have an explicit NO_RESULTS flag
@@ -248,7 +251,8 @@ export class KtemiaFlightAdapter implements FlightAdapter {
    */
   private normalizeFlights(
     ktemiaFlights: Record<string, unknown>[],
-    destinationId?: string | null
+    ctx: { origin: string; destination: string; departDate: string; returnDate: string; adults: number },
+    fetchedAt: number
   ): FlightOffer[] {
     type KtemiaSegment = {
       airline?: string;
@@ -290,14 +294,21 @@ export class KtemiaFlightAdapter implements FlightAdapter {
         }
 
         // Only accept DKK — never guess a conversion.
-        const currency = bestOption?.currency || "DKK";
-        if (currency !== "DKK") return null;
+        const currency = bestOption?.currency;
+        const groupAmount = bestOption?.totalPrice;
+        if (currency !== "DKK" || !bestOption.providerCode || !f.id ||
+            typeof groupAmount !== "number" || !Number.isFinite(groupAmount) || groupAmount <= 0 ||
+            Math.abs(groupAmount - priceAmount * ctx.adults) > ctx.adults ||
+            !scopeMatches(f, { adults: ctx.adults })) return null;
 
         const legs = (f.legs as KtemiaLeg[] | undefined) || [];
         const outbound = legs[0];
         const inbound = legs[1];
 
         const firstSegment = outbound?.segments?.[0];
+        const lastOutbound = outbound?.segments?.slice(-1)[0];
+        const firstInbound = inbound?.segments?.[0];
+        const lastInbound = inbound?.segments?.slice(-1)[0];
         const departAirportCode = String(firstSegment?.origin || "");
         const airline = String(firstSegment?.airline || "Unknown");
         const direct = (outbound?.stops ?? 1) === 0 && (!inbound || (inbound.stops ?? 1) === 0);
@@ -309,16 +320,24 @@ export class KtemiaFlightAdapter implements FlightAdapter {
         const returnDepartDate = datePart(inbound?.departure);
         const returnArriveDate = datePart(inbound?.arrival);
 
-        // Booking URL comes from the details endpoint's first bookingOption.
-        const detailOptions = f._bookingOptions as KtemiaBookingOption[] | undefined;
-        const bookingUrl =
-          Array.isArray(detailOptions) && detailOptions[0]?.providerUrl
-            ? String(detailOptions[0].providerUrl)
-            : "";
+        if (departDate !== ctx.departDate || returnDepartDate !== ctx.returnDate ||
+            departAirportCode !== ctx.origin || lastOutbound?.destination !== ctx.destination ||
+            firstInbound?.origin !== ctx.destination || lastInbound?.destination !== ctx.origin ||
+            !arriveDate || !returnArriveDate ||
+            arriveDate < departDate || returnArriveDate < returnDepartDate) return null;
+
+        // A price and link must refer to the same seller and amounts, never just the first detail row.
+        const details = f._bookingOptions as KtemiaBookingOption[] | undefined;
+        const match = Array.isArray(details) ? details.find(option =>
+          option.providerCode === bestOption.providerCode && option.currency === currency &&
+          sameMoney(option.price, priceAmount) && sameMoney(option.totalPrice, groupAmount)
+        ) : undefined;
+        const bookingUrl = safeProviderUrl(match?.providerUrl);
 
         return {
           id: `kt_${String(f.id || "")}`,
-          destinationId: destinationId || "",
+          destinationId: ctx.destination,
+          quote: { provider: this.name, seller: bestOption.providerCode, currency, groupAmountDKK: groupAmount, adults: ctx.adults, fetchedAt, status: "indicative" },
           airline,
           direct,
           departAirportCode,

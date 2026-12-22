@@ -54,12 +54,12 @@ export default function BestPeriods({
   const cheapest = periods[0];
 
   return (
-    <section className="best-periods travel-shell" aria-label="Billigste perioder">
-      <h2>💡 Billigste perioder (±{flexDays} dage)</h2>
+    <section className="best-periods travel-shell" aria-label="Mulige gode rejseperioder">
+      <h2>💡 Mulige gode perioder (±{flexDays} dage)</h2>
       <p className="text-sm text-muted-foreground">
         {hasHistoricalData
           ? "Beregnet ud fra helligdage, skoleferier, ugedag, sæson og historiske priser for destinationen."
-          : "Beregnet ud fra helligdage, skoleferier, ugedag og sæson. Ingen historiske priser endnu for denne destination."}
+          : "Beregnet ud fra helligdage, skoleferier, ugedag og sæson. Vejledende vurdering, ikke aktuelle priser."}
       </p>
 
       <div className="best-periods-list">
@@ -72,7 +72,7 @@ export default function BestPeriods({
               className={`best-period-card ${i === 0 ? "best-period-top" : ""}`}
             >
               <div className="best-period-rank">
-                {i === 0 ? "Billigst" : `Nr. ${i}`}
+                {i === 0 ? "Bedste bud" : `Nr. ${i}`}
               </div>
               <div className="best-period-main">
                 <strong>
@@ -95,7 +95,7 @@ export default function BestPeriods({
 
       {cheapest && cheapest.departureDate !== departureDate && (
         <p className="text-xs text-muted-foreground">
-          Den billigste periode er {formatDateShortDa(cheapest.departureDate)} i stedet for{" "}
+          Det bedste vejledende bud er {formatDateShortDa(cheapest.departureDate)} i stedet for{" "}
           {formatDateShortDa(departureDate)}.
         </p>
       )}

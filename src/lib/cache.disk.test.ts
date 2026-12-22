@@ -3,7 +3,7 @@ import { cache, cacheKey, flushCache } from "@/lib/cache";
 import { unlinkSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const CACHE_FILE = join(process.cwd(), "src", "data", "cache.json");
+const CACHE_FILE = process.env.REJSEKOMPAS_CACHE_FILE ?? join(process.cwd(), "src", "data", "cache.json");
 
 afterEach(() => {
   cache.clear();

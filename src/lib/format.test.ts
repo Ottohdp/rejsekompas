@@ -31,6 +31,10 @@ describe("format", () => {
       expect(isPriceStale(NaN, now)).toBe(true);
     });
 
+    it("returns true for a future timestamp", () => {
+      expect(isPriceStale(now + 1000, now)).toBe(true);
+    });
+
     it("returns false when price is recent", () => {
       const recentTimestamp = now - (PRICE_STALE_MS - 1000); // 1 second before stale
       expect(isPriceStale(recentTimestamp, now)).toBe(false);

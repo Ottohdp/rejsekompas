@@ -2,7 +2,7 @@
   --background: #f9eedb;
   --foreground: #351e18;
   --muted-foreground: #5f4237;
-  --border: #b49a86;
+  --border: #907665;
   --card: #fff8e9;
   --signal: #873a2b;
   --tint: #f0dfc8;
@@ -88,11 +88,11 @@
 .travel-itinerary, .travel-extras { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .travel-itinerary dt, .travel-extras dt { color: var(--muted-foreground); font-size: .77rem; }
 .travel-itinerary dd, .travel-extras dd { font-weight: 560; }
-.travel-postcard { border-radius: 0; background: #163f3d url('/postcard.svg') center / cover no-repeat; color: #fff5df; min-height: 150px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.travel-postcard { border-radius: 0; background: #163f3d url('/postcard.svg') center / cover no-repeat; color: #fff5df; aspect-ratio: 5 / 3; min-height: 150px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
 .travel-postcard :is(span, small, p) { width: fit-content; max-width: 100%; background: #153836; padding-inline: 5px; }
 .travel-postcard span { font: 650 .65rem var(--font-geist-mono), monospace; letter-spacing: .08em; }
-.travel-postcard p { font: 500 clamp(1.65rem, 3.2vw, 2.6rem)/1 Georgia, serif; text-wrap: balance; }
-.travel-postcard small { font-size: .66rem; }
+.travel-postcard p { font: 500 clamp(1.65rem, 3.2vw, 2.6rem)/1 Georgia, serif; text-wrap: balance; margin-top: auto; }
+.travel-postcard small { font-size: .75rem; }
 
 @media (max-width: 900px) {
   .travel-search-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
@@ -110,6 +110,7 @@
     position: relative; inset: auto; z-index: 0; height: clamp(142px,43vw,245px);
     margin-inline: -20px; margin-bottom: -12px;
     mask-image: none; background-position: center 21%;
+    background-attachment: scroll;
   }
   .travel-search { position: relative; }
   .travel-search-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
@@ -153,71 +154,30 @@
   .best-period-rank { align-self: flex-start; }
 }
 
-/* Sammenligning (ProposalComparison) */
-.proposal-comparison { margin-block: 24px 12px; }
+/* Lokal filtrering og sammenligning: ingen nye søgekald. */
+.travel-local-refine { margin-block: 0 18px; padding: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.travel-local-refine legend { font-weight: 700; }
+.travel-local-filters { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.travel-local-filters label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.travel-local-refine p { font-size: .85rem; margin-block: 6px; }
+.travel-compare-link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; font-weight: 700; margin-inline-end: 14px; }
+.travel-compare-choice { min-height: 44px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); padding: 8px 14px; font-size: .85rem; font-weight: 650; }
+.travel-compare-choice[aria-pressed="true"] { border-color: var(--signal); color: var(--signal); }
+.travel-compare-choice:disabled { opacity: .6; cursor: not-allowed; }
+.travel-card-entry { display: grid; min-width: 0; gap: 8px; }
+.proposal-comparison { margin-block: 24px 12px; scroll-margin-top: 16px; }
 .comparison-title { font: 650 clamp(1.2rem,2vw,1.6rem)/1.15 Georgia,serif; letter-spacing: -.02em; }
 .comparison-subtitle { margin: 4px 0 14px; font-size: .85rem; color: var(--muted-foreground); }
-.comparison-grid {
-  display: grid; gap: 0;
-  grid-template-columns: 150px repeat(auto-fit,minmax(150px,1fr));
-  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-  overflow: hidden;
-}
-.comparison-col {
-  display: flex; flex-direction: column; gap: 4px;
-  padding: 12px 14px; min-width: 0;
-  border-inline-start: 1px solid var(--border);
-}
-.comparison-col:first-child { border-inline-start: 0; grid-column: 1 / -1; }
-.comparison-header { background: var(--tint); padding-block: 10px; }
+.comparison-selection-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: 14px; }
+.comparison-selection-card { min-width: 0; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; overflow-wrap: anywhere; }
 .comparison-label { font-size: .74rem; font-weight: 650; color: var(--muted-foreground); }
-.comparison-proposal { border-inline-start: 0; }
-.comparison-highlight { background: #fffdf7; }
-.comparison-badge {
-  font: 700 .62rem/1 var(--font-geist-mono), monospace;
-  text-transform: uppercase; letter-spacing: .08em;
-  color: var(--signal); background: var(--tint);
-  border-radius: 5px; padding: 3px 6px; align-self: flex-start;
-}
-.comparison-highlight .comparison-badge { background: var(--signal); color: var(--card); }
-.comparison-dest { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; margin: 0; }
-.comparison-hotel { font-size: .8rem; color: var(--muted-foreground); margin: 0; }
-.comparison-rows { display: flex; flex-direction: column; }
-.comparison-row {
-  display: grid;
-  grid-template-columns: 150px repeat(auto-fit,minmax(150px,1fr));
-  border-block-start: 1px solid var(--border);
-}
-.comparison-row:first-of-type { border-block-start: 0; }
-.comparison-row > .comparison-label {
-  padding: 10px 14px; background: var(--background);
-  border-inline-start: 1px solid var(--border);
-  display: flex; align-items: center;
-}
-.comparison-row > .comparison-label:first-child { border-inline-start: 0; }
-.comparison-value {
-  padding: 10px 14px; font-size: .82rem; min-width: 0;
-  border-inline-start: 1px solid var(--border);
-}
-.comparison-value.price { font-weight: 700; font-variant-numeric: tabular-nums; }
-.comparison-value.score { font-weight: 680; }
-.comparison-value.weather { color: var(--muted-foreground); }
-@media (max-width: 680px) {
-  .comparison-grid { grid-template-columns: 1fr; }
-  .comparison-col, .comparison-row { grid-template-columns: 1fr; }
-  .comparison-col:first-child { display: none; }
-  .comparison-row > .comparison-label { border-inline-start: 0; }
-  .comparison-row > .comparison-value { border-inline-start: 0; }
-}
-.comparison-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.comparison-cta {
-  display: inline-flex; align-items: center; gap: 5px;
-  min-height: 44px; padding: 0 14px;
-  border-radius: 8px; background: var(--signal); color: var(--card);
-  font-size: .85rem; font-weight: 700;
-  text-decoration: none; transition: background .15s;
-}
-.comparison-cta:hover { background: #713020; }
+.comparison-dest { font-size: .95rem; font-weight: 700; margin-top: 7px; }
+.comparison-hotel { font-size: .85rem; color: var(--muted-foreground); margin: 0 0 10px; }
+.comparison-selection-details { display: grid; gap: 0; }
+.comparison-selection-details > div { display: grid; gap: 2px; padding-block: 7px; border-top: 1px solid var(--border); }
+.comparison-selection-details dt { font-size: .75rem; color: var(--muted-foreground); font-weight: 600; }
+.comparison-selection-details dd { font-size: .85rem; }
+.comparison-price { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* Fejlgrænse (ErrorBoundary) */
 .travel-error-boundary {

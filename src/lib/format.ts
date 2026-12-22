@@ -26,5 +26,5 @@ export function isPriceStale(
   maxAgeMs: number = PRICE_STALE_MS,
 ) {
   if (fetchedAt == null || !Number.isFinite(fetchedAt)) return true;
-  return now - fetchedAt >= maxAgeMs;
+  return fetchedAt > now || now - fetchedAt >= maxAgeMs;
 }

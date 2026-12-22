@@ -5,6 +5,29 @@ import { defaultFormValues } from "@/components/search/defaults";
 import { travelSearchInputSchema } from "./validation";
 
 describe("scoring", () => {
+  it("keeps scores finite and normalized even for malformed provider ratings", () => {
+    const input = { ...defaultFormValues, budgetBasisFlightHotelDKK: 25000, wishes: { pool: true } };
+    const [flight] = mockFlightOffers(input);
+    const [hotel] = mockHotelOffers(input);
+    const rank = (rating: number, reviewCount: number) => scoreAndRankTrip(input, listDestinations(),
+      [flight], [{ ...hotel, pool: true, rating, reviewCount }]).proposals[0];
+    expect(rank(12, 10000).score).toBeCloseTo(rank(10, 10000).score);
+    expect(rank(12, 10000).score).toBeLessThanOrEqual(1);
+    const invalid = rank(NaN, Infinity);
+    expect(invalid.score).toBeGreaterThanOrEqual(0);
+    expect(invalid.score).toBeLessThanOrEqual(1);
+  });
+
+  it.each([0, -1, NaN, Infinity])("rejects an unusable price on either side: %s", (price) => {
+    const input = { ...defaultFormValues, budgetBasisFlightHotelDKK: 25000 };
+    const [flight] = mockFlightOffers(input);
+    const [hotel] = mockHotelOffers(input);
+    expect(scoreAndRankTrip(input, listDestinations(),
+      [{ ...flight, priceBasisDKKPerAdult: price }], [hotel]).proposals).toEqual([]);
+    expect(scoreAndRankTrip(input, listDestinations(),
+      [flight], [{ ...hotel, priceBasisDKKPerRoom: price }]).proposals).toEqual([]);
+  });
+
   it("filters by strict exact date match and budget", () => {
     const input = travelSearchInputSchema.parse({
       lang: "da",

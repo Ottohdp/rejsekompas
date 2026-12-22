@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { findBestPeriods, type ObservedPrice } from "@/lib/bestPeriods";
-import { getSearchHistory } from "@/lib/searchHistory";
 
 // POST /api/best-periods
 // Body: { destinationId, departureDate, returnDate, flexDays, destinationQuery? }
@@ -24,13 +23,9 @@ export async function POST(request: Request) {
     );
   }
 
-  // Hent historiske priser for destinationen (hvis nogen er gemt).
-  const history = getSearchHistory(destinationId);
-  const observed: ObservedPrice[] = history.map((h) => ({
-    departureDate: h.departureDate,
-    totalBasisDKK: h.totalBasisDKK,
-    fetchedAt: h.fetchedAt,
-  }));
+  // Legacy history lacks exact itinerary/occupancy/source and contains demo entries.
+  // Until those observations are scoped and verified, use only the deterministic guide.
+  const observed: ObservedPrice[] = [];
 
   const periods = findBestPeriods(
     { destinationId, baseDepartureDate: departureDate, baseReturnDate: returnDate, flexDays, observed },

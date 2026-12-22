@@ -15,6 +15,7 @@ export function TravelTypeChips({
           <button
             key={t}
             type="button"
+            aria-pressed={active}
             className={
               active
                 ? "px-3 py-1 rounded-full text-xs border border-border bg-foreground text-background"

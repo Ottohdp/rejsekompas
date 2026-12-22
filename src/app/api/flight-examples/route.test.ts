@@ -37,6 +37,7 @@ const validBody = {
 
 beforeEach(() => {
   vi.stubEnv("NODE_ENV", "development");
+  vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response("fixture", { status: 200 })));
   listDestinationsMock.mockReturnValue([city] as never);
   hotelAirportMock.mockReturnValue("LIS" as never);
   parseMonthMock.mockReturnValue([

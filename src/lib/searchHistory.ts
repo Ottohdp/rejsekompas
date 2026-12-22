@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-const HISTORY_FILE = join(process.cwd(), "src", "data", "searchHistory.json");
+const HISTORY_FILE = process.env.REJSEKOMPAS_HISTORY_FILE ?? join(process.cwd(), "src", "data", "searchHistory.json");
 const MAX_ENTRIES = 200; // Hold filen rimelig lille
 
 export type SearchHistoryEntry = {
@@ -52,9 +52,6 @@ function saveStore(store: HistoryStore): void {
   store.updatedAt = new Date().toISOString();
   writeFileSync(HISTORY_FILE, JSON.stringify(store, null, 2), "utf8");
 }
-
-let dirty = false;
-let flushTimer: NodeJS.Timeout | null = null;
 
 /** Tilføj en søgning til historikken (debounced disk-write). */
 export function addSearchHistory(entry: Omit<SearchHistoryEntry, "id">): void {

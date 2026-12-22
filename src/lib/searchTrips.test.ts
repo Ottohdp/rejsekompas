@@ -1,6 +1,9 @@
+vi.mock("@/lib/weather", () => ({ getDestinationWeather: async () => null }));
+vi.mock("@/lib/searchHistory", () => ({ addSearchHistory: vi.fn() }));
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { searchTrips } from "./searchTrips";
-import { listDestinations, EXTERNAL_DESTINATION_CODES } from "./mockOffers";
+import { listDestinations, EXTERNAL_DESTINATION_CODES, offersForDates } from "./mockOffers";
+import { env } from "@/lib/config";
 import { travelSearchInputSchema } from "./validation";
 
 const baseInput = travelSearchInputSchema.parse({
@@ -149,4 +152,30 @@ describe("searchTrips", () => {
     expect(phuket.meta.destinationsCount).toBe(1);
     expect(phuket.proposals.every((p) => p.destinationId === "phuket")).toBe(true);
   });
+});
+
+it("does not combine an observed flight with a mock hotel", async () => {
+  const { flights, hotels } = offersForDates("2027-02-10", "2027-02-17", "CPH", ["lisbon"]);
+  env.enableExperimentalTravelApis = true;
+  try {
+    vi.mocked(flightManager.searchFlights).mockResolvedValue({ items: [{ ...flights[0], id: "observed", destinationId: "LIS", quote: { provider: "fixture", seller: "fixture", groupAmountDKK: 5500, currency: "DKK", adults: 2, fetchedAt: Date.now(), status: "indicative" } }], source: "api", adapter: "fixture", usedMock: false });
+    vi.mocked(hotelManager.searchHotels).mockResolvedValue({ items: hotels, source: "mock", adapter: "mock", usedMock: true });
+    const result = await searchTrips({ ...baseInput, destinationQuery: "Lisbon" });
+    expect(result.proposals.length).toBeGreaterThan(0);
+    expect(result.usedAdapters.mock).toBe(true);
+    expect(result.proposals.every(p => p.isDemo && p.priceStatus === "demo" && p.flight.id !== "observed")).toBe(true);
+  } finally { env.enableExperimentalTravelApis = false; }
+});
+
+it("preserves observed totals and the older timestamp when both quotes match", async () => {
+  const { flights, hotels } = offersForDates("2027-02-10", "2027-02-17", "CPH", ["lisbon"]);
+  env.enableExperimentalTravelApis = true;
+  try {
+    const fetchedAt = Date.now() - 15000;
+    const quote = { provider: "fixture", seller: "fixture", currency: "DKK" as const, adults: 2, status: "indicative" as const, fetchedAt };
+    vi.mocked(flightManager.searchFlights).mockResolvedValue({ items: [{ ...flights[0], destinationId: "LIS", quote: { ...quote, groupAmountDKK: 5501 } }], source: "api", adapter: "fixture", usedMock: false });
+    vi.mocked(hotelManager.searchHotels).mockResolvedValue({ items: [{ ...hotels[0], destinationId: "1231", quote: { ...quote, groupAmountDKK: 3511, rooms: 1, fetchedAt: fetchedAt + 10000 } }], source: "api", adapter: "fixture", usedMock: false });
+    const result = await searchTrips({ ...baseInput, destinationQuery: "Lisbon" });
+    expect(result.proposals[0]).toMatchObject({ isDemo: false, priceStatus: "indicative", fetchedAt, totalBasisDKK: 9012 });
+  } finally { env.enableExperimentalTravelApis = false; }
 });

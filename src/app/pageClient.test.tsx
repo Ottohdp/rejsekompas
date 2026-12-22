@@ -47,13 +47,18 @@ it("keeps focus in the destination when a pending search finishes during editing
   let finish!: (response: Response) => void;
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { finish = resolve; })));
   const { container } = render(<HomePage />);
-  fireEvent.submit(container.querySelector("form")!);
   const field = screen.getByPlaceholderText("fx Gran Canaria");
+  fireEvent.change(field, { target: { value: "Gran Canaria" } });
+  fireEvent.submit(container.querySelector("form")!);
+  fireEvent.submit(container.querySelector("form")!);
+  expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   field.focus();
   fireEvent.change(field, { target: { value: "Lissabon" } });
   finish(Response.json({ status: "ok", proposals: [] }));
   await screen.findByText(/ingen forslag matcher/i);
   expect(document.activeElement).toBe(field);
+  expect(screen.getByText(/CPH → Gran Canaria/)).toBeTruthy();
+  expect(screen.getByText(/Søgevalg ændret/)).toBeTruthy();
 });
 
 it("invites the user to retry when the API fails", async () => {
@@ -72,6 +77,8 @@ it("keeps the form and explains which search date needs correcting", async () =>
   fireEvent.submit(container.querySelector("form")!);
   expect((await screen.findByRole("alert")).textContent).toBe(message);
   expect(field.value).toBe("2027-02-09");
+  expect(field.getAttribute("aria-invalid")).toBe("true");
+  expect(vi.mocked(fetch)).not.toHaveBeenCalled();
 });
 
 it("distinguishes no matches from an API failure", async () => {
