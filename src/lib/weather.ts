@@ -105,6 +105,19 @@ function daysBetween(startDate: string, endDate: string): number {
   );
 }
 
+// Accept only one ordered observation for every requested calendar date.
+function coversDates(dates: string[], start: string, end: string): boolean {
+  const count = daysBetween(start, end);
+  if (!Number.isInteger(count) || count < 1 || dates.length !== count) return false;
+  const first = new Date(start + "T00:00:00Z");
+  if (!Number.isFinite(first.getTime())) return false;
+  return dates[0] === start && dates[dates.length - 1] === end &&
+    dates.every((date, index) => {
+      const expected = new Date(first.getTime() + index * 86400000);
+      return date === expected.toISOString().slice(0, 10);
+    });
+}
+
 async function fetchWeatherApi(
   lat: number,
   lon: number,
@@ -126,8 +139,9 @@ async function fetchWeatherApi(
     if (!res.ok) return null;
 
     const json = (await res.json()) as WeatherApiResponse;
-    const forecastDays = json.forecast.forecastday;
-    if (!forecastDays || forecastDays.length === 0) return null;
+    const forecastDays = json.forecast.forecastday?.filter(day => day.date >= startDate && day.date <= endDate);
+    // Forecasts may begin today rather than on the requested trip date.
+    if (!forecastDays || !coversDates(forecastDays.map(day => day.date), startDate, endDate)) return null;
 
     const result: WeatherResult = {
       temperatureMax: Math.max(...forecastDays.map((d) => d.day.maxtemp_c)),
@@ -164,6 +178,11 @@ async function fetchOpenMeteo(
   if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
   const json = (await res.json()) as OpenMeteoResponse;
   const daily = json.daily;
+  if (!daily || !Array.isArray(daily.time) || !coversDates(daily.time, startDate, endDate) ||
+      ![daily.temperature_2m_max, daily.temperature_2m_min, daily.precipitation_sum, daily.weathercode].every(values =>
+        Array.isArray(values) && values.length === daily.time.length && values.every(Number.isFinite))) {
+    throw new Error("Open-Meteo forecast does not cover the requested dates");
+  }
 
   return {
     temperatureMax: Math.max(...daily.temperature_2m_max),
