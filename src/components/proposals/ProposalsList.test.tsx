@@ -20,14 +20,14 @@ it("selects up to three options locally, preserves choices through filtering and
   const fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   render(<ProposalsList proposals={propositions} budget={15000} />);
-  const buttons = screen.getAllByRole("button", { name: /Sammenlign Hotel/ });
+  const buttons = screen.getAllByRole("checkbox", { name: /Sammenlign Hotel/ });
   expect(buttons).toHaveLength(4);
   expect(screen.queryByRole("region", { name: "Sammenlign dine forslag" })).toBeNull();
   fireEvent.click(buttons[0]); fireEvent.click(buttons[1]); fireEvent.click(buttons[2]);
   expect(buttons[3]).toHaveProperty("disabled", true);
-  expect(buttons[0].getAttribute("aria-pressed")).toBe("true");
+  expect((buttons[0] as HTMLInputElement).checked).toBe(true);
   const comparison = screen.getByRole("region", { name: "Sammenlign dine forslag" });
-  expect(within(comparison).getAllByRole("heading", { level: 3 })).toHaveLength(3);
+  expect(within(comparison).getAllByRole("columnheader")).toHaveLength(4);
   expect(within(comparison).getByText("Hotel 0")).toBeTruthy();
   expect(within(comparison).queryByText("Hotel 3")).toBeNull();
   expect(within(comparison).getAllByText(/ikke bookbart/)).toHaveLength(3);
@@ -38,7 +38,7 @@ it("selects up to three options locally, preserves choices through filtering and
   fireEvent.click(screen.getByRole("checkbox", { name: "Direkte fly" }));
   expect(screen.getAllByRole("article")).toHaveLength(1);
   expect(within(comparison).getByText("Hotel 1")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Ryd valg" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ryd sammenligning" }));
   expect(screen.queryByRole("region", { name: "Sammenlign dine forslag" })).toBeNull();
   expect(fetchMock).not.toHaveBeenCalled();
 });

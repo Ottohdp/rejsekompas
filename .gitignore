@@ -39,3 +39,7 @@ next-env.d.ts
 
 # google flights scraper: persistent browser profile (cookies, consent)
 /.cache/
+
+# Runtime-only price and search history caches, never publish
+/src/data/googleFlights.json
+/src/data/searchHistory.json

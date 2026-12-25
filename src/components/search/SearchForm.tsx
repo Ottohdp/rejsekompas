@@ -3,6 +3,7 @@
 
 import { HotelCitySelect } from "./SunsetPrices";
 import LocalPrices from "./LocalPrices";
+import GooglePricePilot from "./GooglePricePilot";
 import React, { useEffect, useState } from "react";
 import { TravelType } from "@/lib/types";
 import { defaultFormValues } from "@/components/search/defaults";
@@ -35,9 +36,13 @@ export default function SearchForm({
   onSubmit,
   onDraftChange,
   isSearching = false,
+  apishPilotEnabled = false,
+  destinationChoice,
 }: {
   initial?: Partial<SearchFormValues>;
   isSearching?: boolean;
+  apishPilotEnabled?: boolean;
+  destinationChoice?: { name: string; id: string | undefined };
   onSubmit: (values: SearchFormValues) => void;
   onDraftChange?: (values: SearchFormValues) => void;
 }) {
@@ -52,6 +57,7 @@ export default function SearchForm({
 
   const [attempted, setAttempted] = useState(false);
   useEffect(() => { onDraftChange?.(values); }, [onDraftChange, values]);
+  useEffect(() => { if (destinationChoice) setValues(v => ({ ...v, destinationQuery: destinationChoice.name, destinationId: destinationChoice.id })); }, [destinationChoice]);
   const lang = values.lang;
   const validation = travelSearchInputSchema.safeParse(values);
   const issue = attempted && !validation.success ? validation.error.issues[0] : undefined;
@@ -81,10 +87,11 @@ export default function SearchForm({
             id="destination"
             aria-describedby="destination-help"
             value={values.destinationQuery}
-            onChange={(e) => setValues((v) => ({ ...v, destinationQuery: e.target.value }))}
+            onChange={(e) => setValues((v) => ({ ...v, destinationQuery: e.target.value, destinationId: undefined }))}
             className="mt-1 w-full border border-border rounded-lg px-3 py-2 bg-background"
             placeholder="fx Gran Canaria"
           />
+          <button type="button" className="travel-anywhere" onClick={() => setValues(v => ({ ...v, destinationQuery: "", destinationId: undefined }))}>Alle destinationer</button>
         </div>
         <button type="submit" disabled={!hasTravelType || isSearching} className="travel-submit">
           {isSearching ? "Søger …" : "Søg rejser"} <span aria-hidden="true">→</span>
@@ -202,7 +209,7 @@ export default function SearchForm({
 
       {/* Avancerede valg: uden dato-mode (flyttet til toppen) */}
       <details className="travel-advanced">
-        <summary><span>Flere søgevalg</span> <small> · {values.fromAirportCode || "Ingen lufthavn"} · {values.travelersAdults} voksne · {values.rooms} {values.rooms === 1 ? "værelse" : "værelser"}</small></summary>
+        <summary><span>Flere søgevalg</span> <small className="travel-summary-values"> · {values.fromAirportCode || "Ingen lufthavn"} · {values.travelersAdults} voksne · {values.rooms} {values.rooms === 1 ? "værelse" : "værelser"}</small></summary>
         <div className="travel-options">
           <div>
             <label htmlFor="origin" className="text-sm font-medium">Afrejselufthavn (kode)</label>
@@ -329,6 +336,7 @@ export default function SearchForm({
           <LocalPrices key={JSON.stringify(values)} values={values} />
         </>
       )}
+      {apishPilotEnabled && <GooglePricePilot values={values} />}
     </form>
   );
 }

@@ -40,15 +40,15 @@ try {
     const dest=page.locator("#destination");
     await dest.fill("Phuket");
     await page.getByRole("button",{name:"Søg rejser",exact:false}).click();
-    await page.getByRole("heading",{name:"Gå på opdagelse"}).waitFor();
+    await page.getByRole("heading",{name:"Rejseforslag"}).waitFor();
     assert.equal(await page.locator("article.travel-card").count(),4);
     assert.equal(await page.getByRole("link",{name:/hos udbyderen/}).count(),0);
     await overflow(); await page.screenshot({path:`${target}/results-${width}.png`,fullPage:true});
-    const picks=page.locator("button.travel-compare-choice[aria-pressed]");
+    const picks=page.locator(".travel-card-actions input[type=checkbox]");
     for(let i=0;i<3;i++)await picks.nth(i).click();
     assert.equal(await picks.nth(3).isDisabled(),true);
     await page.getByRole("heading",{name:"Sammenlign dine forslag"}).waitFor();
-    assert.equal(await page.locator(".comparison-selection-card").count(),3);
+    assert.equal(await page.locator(".comparison-table thead th[scope=col]:not(:first-child)").count(),3);
     await page.getByRole("combobox",{name:"Sortér forslag"}).selectOption("price");
     assert.equal(posts,1);
     await overflow(); await page.screenshot({path:`${target}/compare-${width}.png`,fullPage:true});

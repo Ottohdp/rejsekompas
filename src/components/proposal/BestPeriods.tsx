@@ -30,6 +30,8 @@ export default function BestPeriods({
       setPeriods(null);
       return;
     }
+    setPeriods(null);
+    setHasHistoricalData(false);
     let cancelled = false;
     fetch("/api/best-periods", {
       method: "POST",

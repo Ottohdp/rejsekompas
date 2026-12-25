@@ -5,7 +5,7 @@ import { defaultFormValues } from "@/components/search/defaults";
 import { listDestinations, offersForDates } from "@/lib/mockOffers";
 import { scoreAndRankTrip } from "@/lib/scoring";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); });
 
 it("blocks the search and explains itself when every travel type is deselected", async () => {
   const fetchSearch = vi.fn();
@@ -112,7 +112,7 @@ it("opens directly into the gallery workflow and keeps the ranked search results
   expect(screen.getByText(/søg uden destinationsfilter/i)).toBeTruthy();
   fireEvent.change(destination, { target: { value: "Gran Canaria" } });
   fireEvent.submit(container.querySelector("form")!);
-  expect(await screen.findByRole("heading", { name: "Gå på opdagelse" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Rejseforslag" })).toBeTruthy();
   const cards = screen.getAllByRole("article");
   expect(cards).toHaveLength(2);
   expect(cards[0].textContent).toContain("Hotel Høj");
@@ -130,10 +130,38 @@ it("opens directly into the gallery workflow and keeps the ranked search results
   fireEvent.change(sort, { target: { value: "match" } });
   expect(screen.getAllByRole("article")[0].textContent).toContain("Hotel Høj");
   expect((destination as HTMLInputElement).value).toBe("Gran Canaria");
+  fireEvent.click(screen.getAllByRole("button", { name: "Gem forslag" })[0]);
+  fireEvent.click(screen.getByRole("button", { name: /Gemte/ }));
+  expect(screen.getByText(/Tidligere basispris/)).toBeTruthy();
+  expect(screen.getByText(/^2 voksne · 1 værelse$/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Forslag" }));
+  expect(screen.getAllByRole("button", { name: "Gemt ✓" })).toHaveLength(1);
   // 1 search-kald (ikke prishistorik)
   const searchCalls = fetchSearch.mock.calls.filter((c) => {
     const url = String(c[0]);
     return url.includes("/api/search") && !url.includes("/api/search-history");
   });
   expect(searchCalls.length).toBe(1);
+});
+
+it("lets visitors discover an illustrated destination without making a search call", async () => {
+  const fetchSearch = vi.fn();
+  vi.stubGlobal("fetch", fetchSearch);
+  render(<HomePage />);
+  fireEvent.click(screen.getByRole("button", { name: "Opdag" }));
+  expect(screen.getByRole("region", { name: "Rejseatlas" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Blad 7: Krabi" }));
+  fireEvent.click(screen.getByRole("button", { name: /Vælg Krabi/ }));
+  expect((screen.getByPlaceholderText("fx Gran Canaria") as HTMLInputElement).value).toBe("Krabi");
+  expect(fetchSearch).not.toHaveBeenCalled();
+});
+
+it("keeps the active search draft when switching between views", () => {
+  render(<HomePage />);
+  const field = screen.getByPlaceholderText("fx Gran Canaria") as HTMLInputElement;
+  fireEvent.change(field, { target: { value: "Tenerife" } });
+  fireEvent.click(screen.getByRole("button", { name: "Gemte" }));
+  expect(screen.getByRole("heading", { name: "Gemte rejser" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Søg" }));
+  expect(field.value).toBe("Tenerife");
 });

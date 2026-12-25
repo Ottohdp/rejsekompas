@@ -307,3 +307,6 @@ Alle ændringer skal have tilsvarende tests og opdateret `THAILAND-PLAN.md`.
 ## Licens
 
 Privat projekt — ingen offentlig licens.
+
+### Optional local Google price reference pilot
+Use a restricted free API.SH account and key only in ignored .env.local. Enable APISH_PILOT=true only for a loopback development server. The pilot is off by default and disabled in production; it shows separate indicative Google price references, not verified bookable offers. Explicit search actions are required. No keys belong in Git.
